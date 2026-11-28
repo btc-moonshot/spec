@@ -17,8 +17,11 @@ This repository hosts the **zBTC Bitcoin–Zenon Interoperability Protocol Speci
    python3 -I scripts/verify_spec_bounds.py
    python3 -I versions/v0/scripts/verify_spec_bounds.py
    ```
-3. **Strict Guardrails**:
-   - **Zero federated signers:** Never introduce custodial `k`-of-`n` multisig federations into `v1`.
+3. **Strict Review & Editing Guardrails** (full copy-paste review prompt in `public/llm-review-prompt.txt` / https://btc-moonshot.github.io/spec/review-guide/):
+   - **Zero federated signature schemes:** Never introduce or propose custodial `k`-of-`n` multisig / HSM federations or custodial backup committees into `v1`.
+   - **Trustless signer-independent recovery & fungibility on Bitcoin:** Every change or proposal must be stress-tested against feeless BTC on Zenon, Bob's partial recovery (`1 -> 0.5 -> recover 0.5 BTC`) under `<=49%` Zenon compromise, and Mike's cross-depositor partial recovery (`Alice 1 + Bob 1 -> Mike 2 -> recover 0.25 BTC`) when Zenon signers refuse to sign.
+   - **No waiting for Bitcoin covenants:** Target Bitcoin Mainnet today (`BIP-340/341/342`, `OP_CSV`, `BIP-431` TRUC v3) with zero soft forks; if a property is cryptographically impossible without covenants, prove the exact boundary rigorously rather than hand-waving.
+   - **Cross-check Zenon primary sources:** Verify Zenon architecture and consensus claims against `https://github.com/TminusZ/zenon-developer-commons` (`essays/Verify Bitcoin, Don't Bridge It.md`, `docs/specs/spv-event-oracle-spec.md`, `docs/specs/Minimum Verifier Spec.md`, `docs/specs/commitments-and-proofs.md`, `docs/specs/threat-model.md`, `docs/specs/Zenon Portal/Portal V2/zenon_portal_final.md`) and `https://github.com/zenon-network/go-zenon`.
    - **Never edit anything under `versions/v0/`:** `versions/v0/` is frozen byte-for-byte from commit `7b47b8c` and SHA-256 verified in CI.
    - **Never leak local filesystem paths** (machine-specific absolute paths) or soften threat-model disclosures.
    - **Honest provenance:** `scripts/verify_spec_bounds.py` is a *Consistency & Bounds Checker* (never claim "oracle verified"); constants MUST stay explicitly prefixed `SOURCED_`, `POLICY_`, or `PRE_MAINNET_TARGET_` until empirically measured on Signet.

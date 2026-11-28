@@ -219,7 +219,7 @@ export function getSpecNav(version: SpecVersionId) {
     { key: 'oracle', label: 'checker', href: `${prefix}oracle/`, raw: `${raw}scripts/verify_spec_bounds.py`, versioned: true },
     { key: 'changelog', label: 'changelog', href: `${BASE}changelog/`, raw: 'raw/CHANGELOG.md', versioned: false },
     { key: 'reviews', label: 'reviews', href: `${BASE}reviews/`, raw: 'raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md', versioned: false },
-    { key: 'review-guide', label: 'review / pr', href: `${BASE}review-guide/`, raw: 'llms.txt', versioned: false },
+    { key: 'review-guide', label: 'how to review', href: `${BASE}review-guide/`, raw: 'llm-review-prompt.txt', versioned: false },
   ] as const;
 }
 

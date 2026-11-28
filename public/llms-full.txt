@@ -12,9 +12,22 @@
 - **Archived Version:** `v0` (`v2.5.0-rfc`, commit `7b47b8c`, superseded — do not implement): https://btc-moonshot.github.io/spec/v0/
 - **Changelog & Diffs (`v0 → v1`):** https://btc-moonshot.github.io/spec/changelog/
 - **Canonical Web Site:** https://btc-moonshot.github.io/spec/
+- **How to Review & LLM Guardrails:** https://btc-moonshot.github.io/spec/review-guide/
+- **Copy-Paste LLM Review Prompt (plain text):** https://btc-moonshot.github.io/spec/llm-review-prompt.txt
 - **GitHub Repository:** https://github.com/btc-moonshot/spec
+- **Zenon Developer Commons (TminusZ — required context):** https://github.com/TminusZ/zenon-developer-commons
+- **Zenon Reference Node (`go-zenon` — required context):** https://github.com/zenon-network/go-zenon
 - **Single-Fetch Full Bundle (`v1`):** https://btc-moonshot.github.io/spec/llms-full.txt
 - **Consistency & Bounds Checker:** `python3 -I scripts/verify_spec_bounds.py`
+
+## How to Review & Hard Guardrails for LLMs
+
+Every LLM or human reviewer auditing this spec MUST obey these five guardrails (full prompt: https://btc-moonshot.github.io/spec/llm-review-prompt.txt):
+1. **No federated signature schemes:** Custodial `k`-of-`n` multisig / HSM federations and custodial backup committees are explicitly rejected. Never propose a federation as a fix.
+2. **Trustless recovery if signers do not act:** Test whether users can still recover BTC on Bitcoin L1 when signers refuse to sign or when Zenon is compromised up to 49% (or worse).
+3. **Fungibility on Bitcoin + feeless Zenon rails:** Test Bob (`1 BTC -> 1 zBTC -> spend 0.5 -> recover 0.5 BTC` under `<=49%` Zenon compromise) and Mike (`Alice 1 BTC + Bob 1 BTC -> Mike 2 zBTC -> recover 0.25 BTC` when Zenon signers refuse to sign).
+4. **Do not require waiting for Bitcoin covenants:** Target Bitcoin Mainnet today (`BIP-340/341/342`, `OP_CSV`, `BIP-431` TRUC v3) with zero Bitcoin soft forks. If a property is provably impossible without covenants, state the exact mathematical boundary and compare against the strongest covenant-free design.
+5. **Young project & low market cap realism (`~25–33 BTC` ZNN mcap):** Do not rely on ZNN slashing/PoS consensus for BTC custody or require hundreds of BTC of bootstrap bonds. Cross-check claims against https://github.com/TminusZ/zenon-developer-commons (especially `essays/Verify Bitcoin, Don't Bridge It.md`, `docs/specs/spv-event-oracle-spec.md`, `docs/specs/Minimum Verifier Spec.md`, `docs/specs/commitments-and-proofs.md`, `docs/specs/threat-model.md`, and `docs/specs/Zenon Portal/Portal V2/zenon_portal_final.md`) and https://github.com/zenon-network/go-zenon.
 
 ## Normative Specification Files (`v1` / `v3.0.0-rfc`)
 

@@ -1,38 +1,183 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import SpecShell from '../components/SpecShell.astro';
 import { renderSpecFile } from '../lib/spec';
 
 const contributing = renderSpecFile('CONTRIBUTING.md');
+const llmPrompt = fs
+  .readFileSync(path.join(process.cwd(), 'public', 'llm-review-prompt.txt'), 'utf-8')
+  .trim();
+
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const REPO = 'https://github.com/btc-moonshot/spec';
+const TMINUSZ_REPO = 'https://github.com/TminusZ/zenon-developer-commons';
+const GO_ZENON_REPO = 'https://github.com/zenon-network/go-zenon';
 
 const toc = [
-  { id: 'for-llms', label: 'Quickstart for LLMs & AI Agents', level: 2 as const },
+  { id: 'review-guardrails', label: 'Review Objectives & Hard Guardrails', level: 2 as const },
+  { id: 'reference-repos', label: 'Required Reference Repositories', level: 2 as const },
+  { id: 'llm-review-prompt', label: 'Copy-Paste LLM Review Prompt', level: 2 as const },
+  { id: 'for-llms', label: 'Quickstart for Autonomous AI Agents', level: 2 as const },
+  { id: 'stress-tests', label: 'Mandatory Stress-Test Scenarios', level: 2 as const },
   ...contributing.toc,
 ];
 ---
 
 <SpecShell
   activeKey="review-guide"
-  title="Review Guide: Issues, Pull Requests & AI Agents"
-  description="How human engineers and autonomous LLM agents can ingest, verify, adversarially audit, file GitHub Issues, and submit Pull Requests to adjust the zBTC specification."
+  title="How to Review: LLM Prompt, Guardrails & PR Guide"
+  description="Structured instructions, non-negotiable review guardrails, required repositories (including TminusZ/zenon-developer-commons), and a copy-paste prompt for LLMs and human engineers auditing the zBTC v1 specification."
   pathSlug="review-guide/"
-  rawPath="llms.txt"
-  dek="Structured review protocol, severity taxonomy, consistency checker CI checks, and machine-readable entrypoints for both humans and LLMs."
+  rawPath="llm-review-prompt.txt"
+  dek="Instructions, hard guardrails, reference repositories, and a ready-to-paste hostile review prompt for LLMs and human protocol auditors."
   toc={toc}
   prev={{ label: 'Adversarial Review Trail (R1–R7)', href: `${base}reviews/` }}
 >
-  <h2 id="for-llms">Quickstart for LLMs &amp; AI Agents</h2>
-  <p>Point any coding or reasoning agent directly at these machine-readable URLs:</p>
-  <pre><code># Structured manifest + adversarial review &amp; PR instructions:
-curl -sL https://btc-moonshot.github.io/spec/llms.txt
+  <h2 id="review-guardrails">Review Objectives &amp; Hard Guardrails</h2>
+  <p>
+    Before auditing <code>v1 (v3.0.0-rfc)</code> — or feeding this specification to an LLM — read these
+    <strong>five non-negotiable guardrails</strong>. Feedback that violates these constraints (for example,
+    suggesting a custodial multisig federation or assuming unactivated Bitcoin soft forks as a "quick fix")
+    solves the wrong problem.
+  </p>
 
-# Single-fetch complete spec + checker + verified stdout:
+  <div class="guardrail-grid">
+    <div class="guardrail-card">
+      <p class="guardrail-tag">[01] NO FEDERATED SIGNATURES</p>
+      <p>
+        <strong>We do not want a federated signature scheme.</strong> Custodial <code>k</code>-of-<code>n</code>
+        HSM multisigs, threshold custody committees, and custodial backup recovery sets are explicitly rejected.
+        If you break part of <code>v1</code>, propose a non-federated fix or prove the exact cryptographic limit.
+      </p>
+    </div>
+
+    <div class="guardrail-card">
+      <p class="guardrail-tag">[02] RECOVERY IF SIGNERS DO NOT ACT</p>
+      <p>
+        <strong>The goal is trustless Bitcoin that users can still recover if signers refuse to sign</strong>,
+        go offline, censor exits, or attack — even if Zenon consensus is compromised up to <strong>49%</strong>
+        (or higher). Flag any hidden custody key, liveness choke point, or permanent freeze.
+      </p>
+    </div>
+
+    <div class="guardrail-card">
+      <p class="guardrail-tag">[03] FUNGIBILITY ON BITCOIN</p>
+      <p>
+        <strong>The goal is fungible, divisible BTC on Zenon with feeless L2 transactions.</strong> Users must be
+        able to combine coins received from different depositors, spend a fraction, and recover a partial BTC
+        amount on Bitcoin L1 — never silently accept fixed-1-BTC-only or non-fungible depositor receipts as full
+        fungibility.
+      </p>
+    </div>
+
+    <div class="guardrail-card">
+      <p class="guardrail-tag">[04] DO NOT WAIT FOR COVENANTS</p>
+      <p>
+        <strong>Target Bitcoin Mainnet today</strong> (<code>BIP-340/341/342</code> Taproot, <code>OP_CSV</code>,
+        <code>BIP-431</code> TRUC v3) with <strong>no Bitcoin soft forks</strong> (no <code>OP_CAT</code>,
+        <code>OP_CTV</code>, <code>OP_CCV</code>, or native ZK opcodes). If a property is provably impossible
+        without covenants, state the exact mathematical boundary and compare against the best covenant-free design.
+      </p>
+    </div>
+
+    <div class="guardrail-card guardrail-wide">
+      <p class="guardrail-tag">[05] YOUNG PROJECT &amp; LOW MARKET CAP REALISM</p>
+      <p>
+        Zenon is young with a very low market cap (<code>~25–33 BTC</code> total ZNN mcap) and a small team.
+        Do not rely on ZNN staking/slashing or Zenon PoS consensus to secure BTC custody, and do not propose
+        bootstrap capital walls of hundreds of BTC without explicitly exposing the economic infeasibility.
+        Distinguish <code>Tier 0 (0-of-N)</code>, <code>Tier 1 (1-of-N / 1-of-M)</code>, and
+        <code>Tier 2 (k-of-n)</code> honestly with zero sugarcoating.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="reference-repos">Required Reference Repositories</h2>
+  <p>
+    Give reviewing LLMs access to <strong>all three repositories</strong> so every claim is verified against
+    primary Zenon design docs, real node code, and the executable bounds checker:
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Repository</th>
+          <th>Role in Review</th>
+          <th>Key Files to Cross-Check</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <a href={REPO} target="_blank" rel="noopener noreferrer"><code>btc-moonshot/spec</code></a>
+          </td>
+          <td>Normative <code>v1 (v3.0.0-rfc)</code> spec, frozen <code>v0</code>, checker &amp; R1–R7 trail</td>
+          <td>
+            <code>SPEC.md</code>, <code>spec/01..05</code>, <code>CHANGELOG.md</code>,
+            <code>scripts/verify_spec_bounds.py</code>, <a href={`${base}llms-full.txt`}><code>llms-full.txt</code></a>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a href={TMINUSZ_REPO} target="_blank" rel="noopener noreferrer"><code>TminusZ/zenon-developer-commons</code></a>
+          </td>
+          <td>Zenon architecture, SPV model, threat model &amp; non-bridging philosophy</td>
+          <td>
+            <code>essays/Verify Bitcoin, Don't Bridge It.md</code>, <code>docs/specs/spv-event-oracle-spec.md</code>,
+            <code>docs/specs/Minimum Verifier Spec.md</code>, <code>docs/specs/commitments-and-proofs.md</code>,
+            <code>docs/specs/threat-model.md</code>, <code>docs/specs/Zenon Portal/Portal V2/zenon_portal_final.md</code>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a href={GO_ZENON_REPO} target="_blank" rel="noopener noreferrer"><code>zenon-network/go-zenon</code></a>
+          </td>
+          <td>Reference Zenon L1 node implementation</td>
+          <td>
+            <code>consensus/election_algorithm.go</code>, <code>protocol/chain_bridge.go</code>,
+            <code>verifier/momentum.go</code>, <code>dp/dp.go</code> (<code>origin/dev</code>),
+            <code>vm/embedded/implementation/plasma.go</code>, <code>ptlc.go</code>, <code>spork.go</code>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="llm-review-prompt">Copy-Paste LLM Review Prompt</h2>
+  <p>
+    Paste this prompt directly into any reasoning or coding LLM (Claude, Codex/GPT, Gemini, etc.) — or point an
+    agent at the plain-text file <a href={`${base}llm-review-prompt.txt`}><code>llm-review-prompt.txt</code></a>.
+  </p>
+
+  <div class="prompt-box">
+    <div class="prompt-bar">
+      <span class="prompt-label">// hostile review prompt · v1 (v3.0.0-rfc)</span>
+      <div class="prompt-actions">
+        <button type="button" class="prompt-btn" id="copy-prompt-btn">[copy prompt]</button>
+        <a class="prompt-link" href={`${base}llm-review-prompt.txt`}>[raw .txt]</a>
+      </div>
+    </div>
+    <pre class="prompt-pre"><code id="llm-prompt-code">{llmPrompt}</code></pre>
+  </div>
+
+  <h2 id="for-llms">Quickstart for Autonomous AI Agents</h2>
+  <p>Point any CLI or autonomous review agent directly at these machine-readable URLs and clone all three repos:</p>
+  <pre><code># 1. Fetch the LLM review prompt + guardrails directly:
+curl -sL https://btc-moonshot.github.io/spec/llm-review-prompt.txt
+
+# 2. Fetch the structured manifest or single-file complete v1 bundle:
+curl -sL https://btc-moonshot.github.io/spec/llms.txt
 curl -sL https://btc-moonshot.github.io/spec/llms-full.txt
 
-# Clone &amp; run the consistency &amp; bounds checker:
+# 3. Clone all three reference repositories &amp; run the consistency checker:
 git clone https://github.com/btc-moonshot/spec.git
-cd spec &amp;&amp; python3 -I scripts/verify_spec_bounds.py</code></pre>
+git clone https://github.com/TminusZ/zenon-developer-commons.git
+git clone https://github.com/zenon-network/go-zenon.git
+
+cd spec
+(cd versions/v0 &amp;&amp; shasum -a 256 -c SHA256SUMS.txt)
+python3 -I scripts/verify_spec_bounds.py</code></pre>
   <p>
     Direct submission links:
     <a href={`${REPO}/issues/new?template=adversarial-finding.yml`} target="_blank" rel="noopener noreferrer">Report an Adversarial Finding</a> ·
@@ -40,5 +185,155 @@ cd spec &amp;&amp; python3 -I scripts/verify_spec_bounds.py</code></pre>
     <a href={`${REPO}/pulls`} target="_blank" rel="noopener noreferrer">Open a Pull Request</a>.
   </p>
 
+  <h2 id="stress-tests">Mandatory Stress-Test Scenarios</h2>
+  <p>
+    Every thorough review should explicitly grade <code>v1</code> (and any alternative design it proposes) against
+    these three litmus tests:
+  </p>
+  <ol>
+    <li>
+      <strong>Feeless BTC on Zenon:</strong> Standard transfers pay <code>0</code> satoshis BTC fee on Zenon
+      (verify Plasma cost, Dynamic Plasma price-spike DoS via refundable QSR, real <code>go-zenon</code>
+      <code>8 MiB</code> Momentum throughput ceiling, and L1 entry/exit fees).
+    </li>
+    <li>
+      <strong>Bob's Partial Recovery Under &le;49% Zenon Compromise:</strong> Bob deposits <code>1 BTC</code>,
+      receives <code>1 zBTC</code>, spends <code>0.5 zBTC</code>, and recovers <code>0.5 BTC</code> on Bitcoin L1
+      without trusted third parties — even if up to 49% of Zenon is compromised (equivocation, seed grinding,
+      censorship, or Plasma DoS).
+    </li>
+    <li>
+      <strong>Mike's Cross-Depositor Exit When Signers Refuse to Act:</strong> Alice deposits <code>1 BTC</code>
+      and Bob deposits <code>1 BTC</code>; both send all <code>zBTC</code> to Mike (<code>2 zBTC</code>). Mike
+      wants to recover <code>0.25 BTC</code> on Bitcoin L1 even if Zenon signers refuse to sign. Trace exact L1
+      inputs, outputs, change custody, griefing vectors, and residual liveness assumptions.
+    </li>
+  </ol>
+
+  <hr />
+
   <div class="spec-body" set:html={contributing.html} />
 </SpecShell>
+
+<script>
+  const copyBtn = document.getElementById('copy-prompt-btn') as HTMLButtonElement | null;
+  const promptEl = document.getElementById('llm-prompt-code');
+
+  copyBtn?.addEventListener('click', async () => {
+    const text = promptEl?.textContent ?? '';
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      copyBtn.textContent = '[copied!]';
+      setTimeout(() => {
+        copyBtn.textContent = '[copy prompt]';
+      }, 2000);
+    } catch {
+      const range = document.createRange();
+      if (promptEl) {
+        range.selectNodeContents(promptEl);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+      copyBtn.textContent = '[selected — press cmd/ctrl+c]';
+      setTimeout(() => {
+        copyBtn.textContent = '[copy prompt]';
+      }, 3000);
+    }
+  });
+</script>
+
+<style>
+  .guardrail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin: 1.15rem 0 1.6rem;
+  }
+  @media (max-width: 640px) {
+    .guardrail-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .guardrail-card {
+    border: 1px solid var(--rule-strong);
+    background: var(--band);
+    padding: 0.85rem 1rem;
+    font-size: 0.86rem;
+  }
+  .guardrail-wide {
+    grid-column: 1 / -1;
+    border-color: var(--accent);
+    background: var(--accent-tint);
+  }
+  .guardrail-tag {
+    margin: 0 0 0.4rem !important;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--accent-text);
+  }
+  .guardrail-card p:last-child {
+    margin-bottom: 0;
+  }
+
+  .prompt-box {
+    margin: 1.2rem 0 1.65rem;
+    border: 1px solid var(--accent);
+    background: var(--bg);
+  }
+  .prompt-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0.85rem;
+    background: var(--band);
+    border-bottom: 1px solid var(--accent);
+    font-size: 0.8rem;
+  }
+  .prompt-label {
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+  .prompt-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .prompt-btn {
+    padding: 0.16rem 0.55rem;
+    border: 1px solid var(--accent);
+    background: var(--accent-tint);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .prompt-btn:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .prompt-link {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .prompt-link:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .prompt-pre {
+    margin: 0 !important;
+    border: 0 !important;
+    max-height: 540px;
+    overflow: auto;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>

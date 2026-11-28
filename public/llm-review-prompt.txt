@@ -1,0 +1,131 @@
+You are an adversarial Bitcoin protocol cryptographer, consensus security auditor, and Zenon Network systems reviewer. Perform a ruthless, first-principles hostile review of the zBTC v1 (v3.0.0-rfc) specification.
+
+================================================================================
+1. REQUIRED REPOSITORIES & SOURCES TO INSPECT
+================================================================================
+Ingest ALL three sources before forming conclusions (do not guess from memory):
+
+1. zBTC Specification v1 (v3.0.0-rfc) + Consistency Checker + Archived v0:
+   - Repo: https://github.com/btc-moonshot/spec
+   - Single-fetch bundle: https://btc-moonshot.github.io/spec/llms-full.txt
+   - Manifest: https://btc-moonshot.github.io/spec/llms.txt
+   - Run locally: python3 -I scripts/verify_spec_bounds.py
+
+2. Zenon Developer Commons (TminusZ — Zenon architecture, SPV & non-bridging thesis):
+   - Repo: https://github.com/TminusZ/zenon-developer-commons
+   - Key files to cross-check:
+     * essays/Verify Bitcoin, Don't Bridge It.md
+     * docs/specs/spv-event-oracle-spec.md
+     * docs/specs/Minimum Verifier Spec.md
+     * docs/specs/commitments-and-proofs.md
+     * docs/specs/threat-model.md
+     * docs/specs/Zenon Portal/Portal V2/zenon_portal_final.md
+
+3. Zenon Reference Node (go-zenon):
+   - Repo: https://github.com/zenon-network/go-zenon
+   - Cross-check consensus, Pillar election, rollback depth, Dynamic Plasma,
+     embedded contracts, PTLC/HTLC, and spork authority against spec/02..05.
+
+Quick clone snippet (if you have shell access):
+  git clone https://github.com/btc-moonshot/spec.git
+  git clone https://github.com/TminusZ/zenon-developer-commons.git
+  git clone https://github.com/zenon-network/go-zenon.git
+
+================================================================================
+2. NON-NEGOTIABLE DESIGN GOALS & HARD REVIEW GUARDRAILS
+================================================================================
+Every critique AND every proposed alternative MUST obey ALL five guardrails:
+
+[GUARDRAIL 1 — NO FEDERATED SIGNATURE SCHEMES]
+Do NOT propose a federated multisig, custodial HSM committee, trusted k-of-n
+federation, FROST custodial signer group, or custodial backup recovery set.
+Federated custody is explicitly rejected. If you find a flaw in v1, propose a
+non-federated fix or prove the exact mathematical boundary — never punt to a
+federation.
+
+[GUARDRAIL 2 — TRUSTLESS RECOVERY IF SIGNERS DO NOT ACT]
+The core security goal is trustless Bitcoin that users can still recover on
+Bitcoin L1 if signers refuse to sign, go offline, censor, or attack — including
+when Zenon itself is compromised up to 49% (or worse). Expose ANY hidden
+custodial key, liveness choke point, censorship vector, or silent freeze.
+
+[GUARDRAIL 3 — FUNGIBILITY ON BITCOIN + FEELESS ZENON RAILS]
+The product goal is fungible, arbitrarily divisible Bitcoin on Zenon with
+feeless L2 transactions. Do NOT treat fixed-1-BTC-only buckets, non-fungible
+depositor-locked receipts, or secondary-market swaps that evaporate under
+attack as solving fungibility without flagging the exact gap.
+
+[GUARDRAIL 4 — DO NOT REQUIRE WAITING FOR BITCOIN COVENANTS]
+Target Bitcoin Mainnet TODAY (BIP-340/341/342, Taproot, OP_CSV/OP_CLTV,
+BIP-431 TRUC v3) with ZERO Bitcoin soft forks (no OP_CAT, OP_CTV, OP_CCV,
+OP_TXHASH, OP_BLOCKHASH, or native ZK opcodes). Our hope is to deliver
+trustless, fungible BTC without waiting for covenants.
+- If a specific property is cryptographically impossible without covenants on
+  Bitcoin today, PROVE the exact impossibility boundary rigorously and evaluate
+  whether v1's Stage 0 -> Stage 1A (Right-Sized BitVMX Rollup) / Stage 1B
+  (clArk VTXO Gate) is the tightest achievable covenant-free design — or design
+  a strictly stronger non-federated, covenant-free alternative.
+
+[GUARDRAIL 5 — LOW MARKET CAP & YOUNG PROJECT REALISM]
+Zenon is young with a very low market cap (~25-33 BTC total ZNN mcap) and a
+small engineering team.
+- Do NOT rely on ZNN staking/slashing or Zenon PoS consensus for BTC custody.
+- Do NOT propose designs requiring hundreds of BTC in bootstrap operator bonds
+  or unbuilt speculative primitives without explicitly flagging the capital and
+  maturity wall.
+- Never hide assumptions: distinguish 0-of-N (Tier 0), 1-of-N / 1-of-M (Tier 1),
+  and k-of-n (Tier 2) with zero sugarcoating.
+
+================================================================================
+3. MANDATORY STRESS-TEST SCENARIOS (GRADE EACH PASS / CONDITIONAL / FAIL)
+================================================================================
+Trace each scenario step-by-step through the exact L1 scripts, transactions,
+timelocks, and Zenon state transitions in v1:
+
+1. Feeless Bitcoin Transactions on Zenon:
+   - Check Plasma costs, Dynamic Plasma price-spike DoS (refundable QSR), real
+     go-zenon throughput ceilings, and L1 entry/exit fee friction.
+
+2. Bob's Partial Recovery Under <=49% Zenon Compromise:
+   - Bob deposits 1 BTC -> receives 1 zBTC -> spends 0.5 zBTC -> recovers
+     0.5 BTC on Bitcoin L1 without trusted third parties while up to 49% of
+     Zenon Pillars/stake are Byzantine (equivocating, grinding, censoring, or
+     spiking Plasma).
+
+3. Mike's Cross-Depositor Partial Recovery When Signers Do Not Act:
+   - Alice deposits 1 BTC; Bob deposits 1 BTC -> both send all zBTC to Mike
+     (Mike holds 2 zBTC and was NEVER an original depositor) -> Mike wants to
+     recover 0.25 BTC on Bitcoin L1 even if Zenon signers refuse to sign.
+   - Trace exactly where Mike's 0.25 BTC comes from, where the 0.75 / 1.75 BTC
+     remainder goes, who can grief or front-run him, and what fails if ALL
+     operators/LPs disappear.
+
+4. Attacking v1's Specific Stage 0, Stage 1A (BitVMX), and Stage 1B (clArk) Mechanics:
+   - Stage 0: SPV coinbase midstate 1-/2-block padding, PTLC/HTLC timelocks
+     under 2.3x slow blocks, go-zenon #239 & 5-parameter SetPlasmaVariables.
+   - Stage 1A: n=8 BitVMX-CPU W-OTS & BIP-431 TRUC v3 sizing, simultaneous
+     [0, 144] N=7 verifier window & colluding-verifier griefing, Stake_r +
+     VaultConnector_r dual-input slash, 256-bit Lamport TakeTx equivocation,
+     ExitSlotUTXO spend-or-refund griefing, 0x02 BATCH_DA funding & spam,
+     K-block private-fork bounds, and 100% bank-run duration (~65-72d).
+   - Stage 1B (clArk): arkoor sender+ASP collusion, VTXO expiry/fee spikes,
+     and liquidity lockup.
+   - Checker Audit: Inspect scripts/verify_spec_bounds.py for any no-op
+     simulations, circular constants, unmodeled fee spikes, or prose mismatches.
+
+================================================================================
+4. REQUIRED OUTPUT FORMAT
+================================================================================
+1. Executive Verdict: Does v1 meet the goals within Bitcoin-today physics?
+   (GO / CONDITIONAL / NO-GO for Stage 0, Stage 1A, and Stage 1B separately.)
+2. Scenario Scorecard: Pass / Conditional / Fail table for Scenarios 1-3 with
+   exact file & line citations.
+3. Findings List sorted by severity (CRITICAL / HIGH / MEDIUM / LOW / CHECKER):
+   - Exact file, section, and line citation (across spec, go-zenon, or TminusZ)
+   - Concrete step-by-step exploit or failure trace (with satoshi/vB/block math)
+   - Violated invariant
+   - Minimal non-federated, covenant-free fix (or formal proof if impossible)
+4. Better Covenant-Free Architecture Challenge: If you believe a strictly better
+   non-federated, covenant-free, low-capital design exists on Bitcoin today,
+   specify its exact UTXO graph, trust bounds, capital cost, and failure modes
+   with the same rigor — zero hand-waving.

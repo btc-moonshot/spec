@@ -116,7 +116,9 @@ const v1PeerHref = versionSwitchUrl(activeKey, 'v1');
               <li><a href={isArchived ? v1PeerHref : versionSwitchUrl(activeKey, 'v0')}>
                 {isArchived ? 'view current v1' : 'view archived v0'}
               </a></li>
-              <li><a href={`${base}llms.txt`}>llms.txt (review guide)</a></li>
+              <li><a href={`${base}review-guide/`}>how to review (llm prompt)</a></li>
+              <li><a href={`${base}llm-review-prompt.txt`}>llm-review-prompt.txt</a></li>
+              <li><a href={`${base}llms.txt`}>llms.txt (manifest)</a></li>
               <li><a href={`${base}llms-full.txt`}>llms-full.txt (1-fetch)</a></li>
               <li><a href={ISSUES} target="_blank" rel="noopener noreferrer">open finding / issue</a></li>
               <li><a href={PRS} target="_blank" rel="noopener noreferrer">submit a PR</a></li>
@@ -206,9 +208,9 @@ const v1PeerHref = versionSwitchUrl(activeKey, 'v1');
               <a href={`${base}changelog/`}>v0 &rarr; v1 changelog</a>, file findings, or open pull requests.
             </p>
             <div class="cta-actions">
-              <a class="cta-button" href={ISSUES} target="_blank" rel="noopener noreferrer">Open an Issue</a>
+              <a class="cta-button" href={`${base}review-guide/#llm-review-prompt`}>LLM Review Prompt &amp; Guardrails</a>
+              <a class="cta-ghost" href={ISSUES} target="_blank" rel="noopener noreferrer">Open an Issue</a>
               <a class="cta-ghost" href={`${base}changelog/`}>Changelog &amp; Diffs</a>
-              <a class="cta-ghost" href={`${base}review-guide/`}>Review &amp; PR Guide</a>
               <a class="cta-ghost" href={`${base}llms.txt`}>Read llms.txt</a>
             </div>
           </section>
