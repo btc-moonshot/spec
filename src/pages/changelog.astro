@@ -24,20 +24,20 @@ const toc = [
   version="v1"
   title={changelog.title}
   pageTitle="Changelog & Version Diffs (v0 → v1) — zBTC Protocol Specification"
-  description="Complete finding-by-finding changelog and word-highlighted per-file diffs comparing archived v0 (v2.5.0-rfc) to v1 (v3.0.0-rfc)."
+  description="Complete finding-by-finding changelog (R8 & R7) and word-highlighted per-file diffs comparing archived v0 (v2.5.0-rfc) to current v1 (v3.1.0-rfc)."
   pathSlug="changelog/"
   rawPath="raw/CHANGELOG.md"
-  dek={`Complete zero-federation disposition of Consolidated Hostile Review R7 (resolving v0 blockers while explicitly rejecting federated multisigs), plus full word-level file diffs (+${totalAdded} / -${totalRemoved} lines across ${fileDiffs.length} tracked files).`}
+  dek={`Complete zero-federation disposition of Consolidated Hostile Reviews R8 (v3.0.0-rfc → v3.1.0-rfc, Amendments A1–A11) and R7 (v0 → v1), plus full word-level file diffs (+${totalAdded} / -${totalRemoved} lines across ${fileDiffs.length} tracked files).`}
   toc={toc}
   prev={{ label: 'Consistency & Bounds Checker', href: `${base}oracle/` }}
-  next={{ label: 'Adversarial Review Trail (R1–R7)', href: `${base}reviews/` }}
+  next={{ label: 'Adversarial Review Trail (R1–R8)', href: `${base}reviews/` }}
 >
   <div class="spec-body" set:html={changelog.html} />
 
   <h2 id="file-diffs">Per-File Diffs (<code>v0</code> &rarr; <code>v1</code>)</h2>
   <p>
     Compare archived <code>v0</code> (<a href={`${base}v0/`}><code>v2.5.0-rfc</code></a>, SHA-256 verified from
-    commit <code>7b47b8c</code>) against current <code>v1</code> (<code>v3.0.0-rfc</code>). You can also toggle
+    commit <code>7b47b8c</code>) against current <code>v1</code> (<code>v3.1.0-rfc</code>). You can also toggle
     <strong>[show changes vs v0]</strong> directly in the header of any individual <code>v1</code> page.
   </p>
 

@@ -1,6 +1,6 @@
 # Part 4: Zenon Consensus Reality (`go-zenon`), Inverted Trust Hierarchy & Optional Light-Client Anchoring
 
-**Document Class:** Normative Consensus Security Proof & Non-Custodial Anchoring Specification (`v1` / `v3.0.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v0` `v2.5.0-rfc`)  
+**Document Class:** Normative Consensus Security Proof & Non-Custodial Anchoring Specification (`v1` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v0` `v2.5.0-rfc`)  
 **Codebase Verified:** `go-zenon` `master` (`e8986a6`, `v0.0.10-alphanet`) and `origin/dev` (`770e893`)  
 **Consistency Checker:** [`scripts/verify_spec_bounds.py`](../scripts/verify_spec_bounds.py)
 
@@ -52,8 +52,8 @@ Zenon Network L1 (Untrusted Feeless Soft-Preconfirmation Sequencer via AccountBl
 
 | Property | Traditional Bridge / Archived `v0` | `v1` Inverted Trust Hierarchy (Stage 1A) |
 |---|---|---|
-| **Canonical `zBTC` Fork Choice** | Zenon DPoS or BLS BFT Committee (breaks at `33.4%–49%`) | **Bitcoin Mainnet PoW** (first valid `0x02` matching `R_{h-1}` wins; `0%` Zenon trust) |
-| **Data Availability (DA)** | Zenon full nodes / committee | **Bitcoin L1 `0x02` Taproot witness** (complete mutated SMT leaves `16 B`/`48 B` + `π_batch`) |
+| **Canonical `zBTC` Fork Choice** | Zenon DPoS or BLS BFT Committee (breaks at `33.4%–49%`) | **Bitcoin Mainnet PoW** (first valid `0x02` matching `R_{h-1}` wins; probabilistic PoW finality at depth `K >= 18` under `<50%` honest hashrate + interactive heaviest-chainwork dispute check; `0%` Zenon trust) |
+| **Data Availability (DA)** | Zenon full nodes / committee | **Bitcoin L1 `0x02` Taproot witness** (fail-closed BIP-141 `wtxid`-authenticated mutated SMT leaves across `Accounts`, `RollupLocks`, `PendingExits` + `π_batch`) |
 | **Exit Censorship Resistance** | Censored by Zenon Pillars / Plasma spikes / signers | **Bitcoin L1 `0x01 FORCED_EXIT`** (uncensorable even under **100%** Zenon compromise!) |
 | **Custody Security Coupling to ZNN** | ZNN staking/slashing (`~25–33 BTC` mcap ceiling) | **`0%` ZNN coupling** (100% BTC-denominated `BitVMX` bonds `2.60 BTC`/lane + `1-of-N` verification) |
 | **Zenon's Actual Value-Add** | Custody bottleneck | **Feeless `~11.4s` soft preconfirmations (`0` sat BTC fee) + Stage 0 Bitcoin Event Oracle** |

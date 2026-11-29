@@ -1,16 +1,16 @@
 # AGENTS.md — Instructions for AI Agents & Automated Reviewers
 
-This repository hosts the **zBTC Bitcoin–Zenon Interoperability Protocol Specification (`v1` / `v3.0.0-rfc` — Zero-Federation Phased Architecture: Stage 0 Verify Bitcoin → Stage 1A Right-Sized `BitVMX` Sovereign ZK Rollup | Stage 1B `clArk` Gate → Stage 2 Zero-TTP Scale)**, its frozen byte-for-byte `v0` baseline (`versions/v0/`, `v2.5.0-rfc`), its executable Consistency & Bounds Checker (`scripts/verify_spec_bounds.py`), its full adversarial review trail (`reviews/HOSTILE_REVIEW_R1..R7*.md`), and the static site published at **https://btc-moonshot.github.io/spec/**.
+This repository hosts the **zBTC Bitcoin–Zenon Interoperability Protocol Specification (`v1` / `v3.1.0-rfc` — Zero-Federation Phased Architecture, R8 Hardened: Stage 0 Verify Bitcoin → Stage 1A Right-Sized `BitVMX` Sovereign ZK Rollup | Stage 1B `clArk` Gate → Stage 2 Zero-TTP Scale)**, its frozen byte-for-byte `v0` baseline (`versions/v0/`, `v2.5.0-rfc`), its executable Consistency & Bounds Checker (`scripts/verify_spec_bounds.py`), its full adversarial review trail (`reviews/HOSTILE_REVIEW_R1..R8*.md`), and the static site published at **https://btc-moonshot.github.io/spec/**.
 
 ## Quick Orientation
 
-1. **Read the normative `v1` (`v3.0.0-rfc`) spec in authority-precedence order (`SPEC.md §2.1`)**:
-   - `spec/01-bitcoin-taproot-vault-enforcement.md` (Highest precedence: zero-federation custody law, Stage 0 → Stage 1A right-sized `BitVMX` `n=8` deleted-key vaults & BIP-431 TRUC v3 dispute DAG, Stage 1B `clArk` gate, Stage 2 zero-TTP upgrade boundary)
-   - `SPEC.md` (Master overview, zero-federation architecture, rejection of federated multisigs, honest threat model, Stage 0/1A/1B/2 gates, public claims alignment, and R7 Q&A)
-   - `spec/02-btc-authorization-domain-and-spv.md` (Stage 0 direct-on-L1 Bitcoin SPV Event Oracle with 1-/2-block coinbase midstate + Stage 1A Bitcoin L1 DA & forced-inclusion inbox `0x00..0x07`)
-   - `spec/03-settlement-minted-zbtc-and-feeless-rails.md` (Stage 0 non-custodial PTLC/LN swaps + Stage 1A Sovereign Rollup STF, feeless Zenon `AccountBlock.Data` sequencer rails, honest `8 MiB` throughput ceiling, and `clArk` VTXO rails)
-   - `spec/04-bitcoin-anchoring-and-light-client.md` (Zenon 49% DPoS & >33.3% BFT impossibility proof, inverted Bitcoin-L1-first trust hierarchy giving `0-of-N` Zenon trust, optional non-custodial light-client infrastructure)
-   - `spec/05-go-zenon-upgrade-plan.md` (Stage 0 `go-zenon` prerequisites — `#239` panic-stall closure, `DynamicPlasmaSpork` + full `SetPlasmaVariables` pinning, `PtlcSpork`, SPV oracle — plus Stage 1A/1B zero-hard-fork custody boundary)
+1. **Read the normative `v1` (`v3.1.0-rfc`) spec in authority-precedence order (`SPEC.md §2.1`)**:
+   - `spec/01-bitcoin-taproot-vault-enforcement.md` (Highest precedence: zero-federation custody law, Propositions 1–2, acyclic `vault_id`, L1 `AdmissionTicketUTXO`, $2^M$ Hall invariant, `n=8` `BitVMX-CPU` wrapped-SNARK verifier on Core `>= 29.0`, native-L1 `Stake_r` verifier payouts, Stage 1B `clArk` gate, Stage 2 zero-TTP upgrade boundary)
+   - `SPEC.md` (Master overview, zero-federation architecture, rejection of federated multisigs, honest threat model, Stage 0/1A/1B/2 gates, public claims alignment, and written R8/R7 Q&A)
+   - `spec/02-btc-authorization-domain-and-spv.md` (Stage 0 direct-on-L1 Bitcoin SPV Event Oracle with `>= 65 B` filter & 1-/2-block coinbase midstate + Stage 1A fail-closed BIP-141 `wtxid` DA, full stripped-`vin` scan, `K >= 18` heuristic & `DEEP_REORG_HALT`)
+   - `spec/03-settlement-minted-zbtc-and-feeless-rails.md` (Stage 0 Erlang-hardened PTLC `>= 48h` / LN `>= 24h` swaps + Stage 1A Sovereign Rollup STF with `V = C+L+E+R+A+B`, L1-subsidized feeless Zenon rails vs Bitcoin `0x02` physical DA cap, hard-partitioned `B_custody`/`B_grief`, `TransferCredit`, and `clArk` VTXO rails)
+   - `spec/04-bitcoin-anchoring-and-light-client.md` (Zenon 49% DPoS & >33.3% BFT impossibility proof, inverted Bitcoin-L1-first trust hierarchy giving `0-of-N` Zenon trust with probabilistic PoW finality, optional non-custodial light-client infrastructure)
+   - `spec/05-go-zenon-upgrade-plan.md` (Stage 0 `go-zenon` Gate G6 prerequisites — `0aa299e`, `PR #138`, `#239`/`#299`/`#312`, `DynamicPlasmaSpork` 5-param pinning, SPV oracle — plus Bitcoin Core `>= 29.0`, Stage 1A/1B zero-hard-fork custody boundary, and Pre-Mainnet Gates G1–G7)
 2. **Always run BOTH the `v1` Consistency & Bounds Checker and the immutable `v0` manifest check before trusting or changing ANY number**:
    ```bash
    (cd versions/v0 && shasum -a 256 -c SHA256SUMS.txt)

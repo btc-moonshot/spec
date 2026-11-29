@@ -4,41 +4,42 @@ import SpecShell from '../components/SpecShell.astro';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 const toc = [
-  { id: 'convergence', label: 'Adversarial Audit History (R1–R7)', level: 2 as const },
-  { id: 'r7-pivot', label: 'Consolidated Hostile Review (R7) → Zero-Federation v1 Pivot', level: 2 as const },
-  { id: 'raw-reports', label: 'Full Unedited Review Reports (R1–R7)', level: 2 as const },
-  { id: 'open-gates', label: 'Blocking Gates Before Mainnet', level: 2 as const },
+  { id: 'convergence', label: 'Adversarial Audit History (R1–R8)', level: 2 as const },
+  { id: 'r8-hardening', label: 'Consolidated Hostile Review R8 → v1 (v3.1.0-rfc) Hardening', level: 2 as const },
+  { id: 'raw-reports', label: 'Full Unedited Review Reports (R1–R8)', level: 2 as const },
+  { id: 'open-gates', label: 'Blocking Pre-Mainnet Gates (G1–G7)', level: 2 as const },
 ];
 ---
 
 <SpecShell
   activeKey="reviews"
   version="v1"
-  title="Adversarial Review Audit Trail (Rounds 1–7)"
-  description="Complete transparent record of adversarial peer reviews on the zBTC specification, including Consolidated Hostile Review R7 and the resulting v0 → v1 zero-federation phased redesign."
+  title="Adversarial Review Audit Trail (Rounds 1–8)"
+  description="Complete transparent record of adversarial peer reviews on the zBTC specification, including Consolidated Hostile Review R7 (v0 NO-GO), Consolidated Hostile Review R8 (v3.0.0-rfc audit), and the v1 (v3.1.0-rfc) remediations."
   pathSlug="reviews/"
-  rawPath="raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md"
-  dek="Every version of this specification is audited adversarially and published unedited below — including the R7 NO-GO audit of v0 that triggered the zero-federation v1 redesign."
+  rawPath="raw/reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md"
+  dek="Every version of this specification is audited adversarially and published unedited below — including R7 (which triggered the zero-federation v1 pivot) and R8 (which hardened v1 into v3.1.0-rfc)."
   toc={toc}
   prev={{ label: 'Changelog (v0 → v1)', href: `${base}changelog/` }}
   next={{ label: 'How to Review, File Issues & Open PRs', href: `${base}review-guide/` }}
 >
-  <h2 id="convergence">Adversarial Audit History (Rounds 1–7)</h2>
+  <h2 id="convergence">Adversarial Audit History (Rounds 1–8)</h2>
   <p>
-    Rounds 1–6 hardened internal arithmetic and state-machine consistency on the <code>v0</code> (<code>v2.5.0-rfc</code>)
-    BitVM2 + PoS-committee hybrid. Consolidated Hostile Review <strong>R7</strong> (Nov 26, 2026) then attacked the
-    underlying premises (ZNN market cap, BitVM2 Groth16 script weights, committee-signed canonical state, and
-    never-deleted <code>Q_graph</code>), returning <code>NO-GO</code>.
+    Rounds 1–6 hardened internal arithmetic and state-machine consistency on the archived <code>v0</code>
+    (<code>v2.5.0-rfc</code>) BitVM2 + PoS-committee hybrid. Consolidated Hostile Review <strong>R7</strong>
+    (Nov 26, 2026) attacked the underlying premises (ZNN market cap, BitVM2 Groth16 script weights, committee-signed
+    canonical state, and never-deleted <code>Q_graph</code>), returning <code>NO-GO</code> and triggering the
+    zero-federation <code>v1 (v3.0.0-rfc)</code> redesign (explicitly rejecting custodial federated multisigs).
   </p>
   <p>
-    <strong><code>v1 (v3.0.0-rfc)</code> resolves every <code>R7</code> blocker while explicitly rejecting
-    <code>R7</code>'s federated multisig fallback:</strong> custodial <code>k</code>-of-<code>n</code> signers violate
-    non-custodial Bitcoin ethos and fail zero-signer unilateral recovery. Instead, <code>v1</code> adopts a
-    <strong>Zero-Federation Phased Architecture</strong> starting with <strong>Stage 0 Verify Bitcoin</strong>
-    (SPV Event Oracle + non-custodial PTLC/LN swaps, zero bridge custody), followed by an explicit capital &amp;
-    maturity gate between <strong>Stage 1A Right-Sized <code>BitVMX</code> (<code>n = 8</code>, 100% TRUC v3) +
-    Bitcoin-Anchored Sovereign ZK Validity Rollup</strong> (<code>0-of-N</code> Zenon trust, surviving 49%–100% Zenon
-    compromise) and <strong>Stage 1B <code>clArk</code> VTXOs</strong>.
+    Independent multi-agent Consolidated Hostile Review <strong>R8</strong> then audited <code>v1 (v3.0.0-rfc)</code>
+    directly against Bitcoin consensus, Erlang tail bounds, and <code>go-zenon</code>, granting
+    <code>CONDITIONAL PASS</code> to Stage 0 and Stage 1B while failing Stage 1A as written due to 6 Critical, 10 High,
+    9 Medium, and 2 Low findings (most notably circular <code>SHA256(outpoint_d)</code> Lamport leaves, missing
+    <code>AssignedObligations (A)</code> in conservation, <code>Cap_TVL</code> deposit races, Hall's Marriage
+    recoverability, crisis-discounted <code>zBTC</code> verifier payouts, and Stage 0 Erlang tails).
+    <strong><code>v1 (v3.1.0-rfc)</code> remediates every confirmed <code>R8</code> defect via Amendments A1–A11</strong>
+    with zero federated multisigs and zero Bitcoin soft forks.
   </p>
 
   <div class="table-wrap">
@@ -87,26 +88,38 @@ const toc = [
           <td><a href={`${base}raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md`}>R7.md</a></td>
         </tr>
         <tr>
-          <td><strong>v1 Zero-Federation Redesign</strong></td>
-          <td><a href={`${base}`}><strong><code>v1</code> (<code>v3.0.0-rfc</code>)</strong></a></td>
-          <td><strong>Open for Independent Review</strong></td>
-          <td colspan="4">All R7 findings dispositioned without federated multisigs; Stage 0 &rarr; Stage 1A <code>BitVMX</code> | Stage 1B <code>clArk</code></td>
+          <td><strong>R8 (Consolidated)</strong></td>
+          <td><code>v1</code> (<code>v3.0.0-rfc</code>)</td>
+          <td><strong>Stage 0/1B: <code>COND. PASS</code> · Stage 1A: <code>FAIL</code></strong></td>
+          <td style="text-align:right"><strong>6</strong></td>
+          <td style="text-align:right"><strong>10</strong></td>
+          <td style="text-align:right"><strong>9</strong></td>
+          <td style="text-align:right"><strong>2</strong></td>
+          <td><a href={`${base}raw/reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md`}>R8.md</a></td>
+        </tr>
+        <tr>
+          <td><strong>v1 R8-Hardened RFC</strong></td>
+          <td><a href={`${base}`}><strong><code>v1</code> (<code>v3.1.0-rfc</code>)</strong></a></td>
+          <td><strong>Open for Independent Verification</strong></td>
+          <td colspan="4">All confirmed R8 findings remediated (A1–A11) + verified pushbacks documented; zero federations, zero soft forks</td>
           <td><a href={`${base}changelog/`}>Changelog</a></td>
         </tr>
       </tbody>
     </table>
   </div>
 
-  <h2 id="r7-pivot">Consolidated Hostile Review (<code>R7</code>) &rarr; Zero-Federation <code>v1</code> Pivot</h2>
+  <h2 id="r8-hardening">Consolidated Hostile Review (<code>R8</code>) &rarr; <code>v1 (v3.1.0-rfc)</code> Hardening</h2>
   <p>
-    See the complete finding-by-finding table and word-level file diffs on the
-    <a href={`${base}changelog/`}><strong>Changelog (v0 &rarr; v1)</strong></a> page, or inspect the archived
-    byte-for-byte <a href={`${base}v0/`}><code>v0 (v2.5.0-rfc)</code></a> baseline directly.
+    See the complete 27-finding <code>R8</code> disposition table (plus verified local-repo pushbacks and historical
+    31-finding <code>R7</code> table) and word-level file diffs on the
+    <a href={`${base}changelog/`}><strong>Changelog (v0 &rarr; v1)</strong></a> page, or inspect the written answers to
+    all 12 <code>R8 §24</code> questions in <a href={`${base}#10-written-answers-to-consolidated-hostile-review-r8--historical-r7-summary`}><code>SPEC.md §10</code></a>.
   </p>
 
-  <h2 id="raw-reports">Full Unedited Review Reports (R1–R7)</h2>
+  <h2 id="raw-reports">Full Unedited Review Reports (R1–R8)</h2>
   <ul>
-    <li><a href={`${base}raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md`}>HOSTILE_REVIEW_R7_CONSOLIDATED.md</a> — Consolidated hostile review of <code>v0</code> (<code>v2.5.0-rfc</code>) (4 C / 8 H / 15 M / 4 L; <code>NO-GO</code>)</li>
+    <li><a href={`${base}raw/reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md`}>HOSTILE_REVIEW_R8_CONSOLIDATED.md</a> — Independent multi-agent consolidated hostile review of <code>v1 (v3.0.0-rfc)</code> (6 C / 10 H / 9 M / 2 L; Stage 0 &amp; 1B <code>CONDITIONAL PASS</code>, Stage 1A <code>FAIL</code>; remediated in <code>v3.1.0-rfc</code>)</li>
+    <li><a href={`${base}raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md`}>HOSTILE_REVIEW_R7_CONSOLIDATED.md</a> — Consolidated hostile review of archived <code>v0 (v2.5.0-rfc)</code> (4 C / 8 H / 15 M / 4 L; <code>NO-GO</code>)</li>
     <li><a href={`${base}raw/reviews/HOSTILE_REVIEW_R6.md`}>HOSTILE_REVIEW_R6.md</a> — <code>v2.4.0-draft</code> audit</li>
     <li><a href={`${base}raw/reviews/HOSTILE_REVIEW_R5.md`}>HOSTILE_REVIEW_R5.md</a> — <code>v2.3</code> audit</li>
     <li><a href={`${base}raw/reviews/HOSTILE_REVIEW_R4.md`}>HOSTILE_REVIEW_R4.md</a> — <code>v2.2</code> audit</li>
@@ -115,19 +128,23 @@ const toc = [
     <li><a href={`${base}raw/reviews/HOSTILE_REVIEW_R1.md`}>HOSTILE_REVIEW_R1.md</a> — <code>v1.0</code> initial audit</li>
   </ul>
 
-  <h2 id="open-gates">Blocking Gates Before Mainnet</h2>
+  <h2 id="open-gates">Blocking Pre-Mainnet Gates (G1–G7)</h2>
   <p>
-    <code>v1 (v3.0.0-rfc)</code> is a pre-implementation RFC and does <strong>not</strong> authorize mainnet deployment.
-    <strong>Stage 0</strong> (zero bridge custody) blocks on: a tagged <code>go-zenon</code> release containing
-    <code>0aa299e</code> + <code>DynamicPlasmaSpork</code> enforced, upstream issue <code>#239</code> closure + FIFO
-    panic-recovery fuzz gate (<strong>B1</strong>), full <code>SetPlasmaVariables</code> pinning including
-    <code>MaxBasePlasmaInMomentum &ge; 2,100,000</code>, <code>MaxPriceChangePercent &le; 25</code>, targets, and
-    denominator (<strong>B2</strong>), 1-/2-block SHA-256 coinbase midstate conformance vectors, and Signet&harr;Zenon
-    PTLC/LN adversarial tests (<code>72</code>-blk CSV, <code>2.3&times;</code> slow-block margin).
-    <strong>Stage 1A (<code>BitVMX</code> Sovereign ZK Rollup)</strong> additionally blocks on: empirical Signet
-    measurement of all <code>n = 8</code> <code>BitVMX-CPU</code> TRUC v3 dispute txs &amp; 256-bit Lamport
-    <code>TakeTx</code> scripts, immutable <code>vk_STF</code> prover/verifier benchmarks, independent external
-    cryptography &amp; Bitcoin Script audits, and verified commitment of <code>~12.8–18.8 BTC</code> of independent
-    operator/verifier BTC capital (or selection of the <strong>Stage 1B <code>clArk</code></strong> alternative gate).
+    <code>v1 (v3.1.0-rfc)</code> is a pre-implementation RFC and does <strong>not</strong> authorize mainnet deployment.
+    <strong>Stage 0</strong> (zero bridge custody) blocks on <strong>Gate G6</strong>: a tagged mainnet
+    <code>go-zenon</code> release containing <code>0aa299e</code>, mainnet merge &amp; activation of
+    <code>PTLC PR #138</code> and <code>DynamicPlasmaSpork</code> (with all 5 <code>SetPlasmaVariables</code> bounds
+    pinned), closure of open issues <code>#239</code>, <code>#299</code>, and <code>#312</code>, <code>len(strippedTx) &ge; 65</code>
+    + 1-/2-block coinbase midstate vectors, and Signet&harr;Zenon PTLC/LN tests (<code>T_znn &ge; 48h</code>,
+    <code>&Delta;_safety &ge; 24h</code>, automated block-72 RBF watchtowers).
+    <strong>Stage 1A (<code>BitVMX</code> Sovereign ZK Rollup)</strong> additionally blocks on <strong>Gates G1–G5 &amp; M-15</strong>:
+    live Bitcoin Core <code>&ge; 29.0</code> (<code>v31.0</code> preferred) <code>regtest</code>/<code>signet</code>
+    end-to-end graph execution (G1), compiled <code>RV32IM</code> wrapped-SNARK verifier ELF proving
+    <code>init_steps + exec_steps &le; 0.5 &times; 8^9</code> or reusable BitVM3-GC evaluation (G2), independent checker
+    verification (G3), formal verification of <code>V = C+L+E+R+A+B</code>, <code>2^M</code> Hall &amp; BIP-141
+    completeness plus Bitcoin Core differential fuzzing (G4), <code>zbtc-vault-bundle-v1</code> public archival
+    disaster-recovery drill (G5), graduated TVL ramps (<code>2 &rarr; 5 &rarr; 10/15 BTC</code>), independent external
+    audit (M-15), and verified commitment of <code>14.75–21.25+ BTC</code> operational hard BTC (or selection of the
+    <strong>Stage 1B <code>clArk</code></strong> alternative gate).
   </p>
 </SpecShell>

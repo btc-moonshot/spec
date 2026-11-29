@@ -20,8 +20,8 @@ export const VERSIONS: Record<SpecVersionId, VersionMeta> = {
   v1: {
     id: 'v1',
     shortLabel: 'v1',
-    semver: 'v3.0.0-rfc',
-    label: 'v1 · v3.0.0-rfc (current)',
+    semver: 'v3.1.0-rfc',
+    label: 'v1 · v3.1.0-rfc (current)',
     status: 'current',
     routePrefix: '/spec/',
     filePrefix: '',
@@ -218,7 +218,7 @@ export function getSpecNav(version: SpecVersionId) {
     { key: 'part-05', label: '05 go-zenon', href: `${prefix}part-05/`, raw: `${raw}spec/05-go-zenon-upgrade-plan.md`, versioned: true },
     { key: 'oracle', label: 'checker', href: `${prefix}oracle/`, raw: `${raw}scripts/verify_spec_bounds.py`, versioned: true },
     { key: 'changelog', label: 'changelog', href: `${BASE}changelog/`, raw: 'raw/CHANGELOG.md', versioned: false },
-    { key: 'reviews', label: 'reviews', href: `${BASE}reviews/`, raw: 'raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md', versioned: false },
+    { key: 'reviews', label: 'reviews', href: `${BASE}reviews/`, raw: 'raw/reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md', versioned: false },
     { key: 'review-guide', label: 'how to review', href: `${BASE}review-guide/`, raw: 'llm-review-prompt.txt', versioned: false },
   ] as const;
 }

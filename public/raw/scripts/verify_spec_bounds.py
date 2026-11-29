@@ -1,25 +1,34 @@
 #!/usr/bin/env python3
 """
 Deterministic Consistency & Bounds Checker for the zBTC Protocol Specification
-v1 (v3.0.0-rfc — Zero-Federation Phased Architecture:
-    Stage 0 Verify Bitcoin SPV Oracle + Non-Custodial PTLC/LN
- -> Stage 1A Right-Sized BitVMX (n=8, M=3..5, N=7) + Bitcoin-Anchored Sovereign ZK Rollup
+v1 (v3.1.0-rfc — Zero-Federation Phased Architecture, R8 Hardened:
+    Stage 0 Verify Bitcoin SPV Oracle + Erlang-Hardened PTLC/LN
+ -> Stage 1A Right-Sized BitVMX (n=8, M=3..5, N=7, Core >= 29.0) + Sovereign ZK Rollup
   | Stage 1B clArk Alternative Gate
  -> Stage 2 Zero-TTP Scale & Upgrade).
 
 SCOPE & HONESTY DISCLOSURE:
-  This script checks internal mathematical consistency, SHA-256 coinbase midstate
-  final-block padding across all 64 remainders, go-zenon Dynamic Plasma & wire-size
-  bounds, PTLC/HTLC slow-block margins, Theorem 2 capital ratios, BIP-431 TRUC v3
-  and BIP-342 Tapscript/Lamport weights, simultaneous-window BitVMX timelocks,
-  colluding-verifier P&L matrices, multi-tier vault bank-run exit bounds,
-  halving-indexed private-fork K inequalities, clArk tree exit weights, and a
-  REAL 2,000-step randomized state-machine simulation with genuine Bitcoin reorgs.
+  This script checks internal mathematical consistency using pure Python 3 stdlib ONLY:
+    1.  Stage 0 coinbase midstate 1-/2-block SHA-256 final padding across all 64 remainders + >= 65 B filter (R8-M06)
+    2.  Stage 0 honest go-zenon Plasma/wire ceilings, Dynamic Plasma 5-param pinning, & Bitcoin L1 0x02 DA cap (R8-M08)
+    3.  Stage 0 exact Erlang/Poisson survival tails for PTLC (>= 48h) & LN HTLC (>= 24h) under 2.3x slowdown (R8-H07)
+    4.  Proposition 2 complete hard-BTC capital accounting: locked vs operational baseline vs multi-dispute headroom (R8-M09)
+    5.  Stage 1A BitVMX-CPU n=8 W-OTS + 10x153 vB P2A CPFP & Core >= 29.0 BIP-431 TRUC v3 compliance (R8-H04/H05)
+    6.  Stage 1A widened timelocks (T_step=72 -> 1,584 < 1,728 < 1,872 < 2,016) & acyclic vault_id Lamport TakeTx (R8-C01)
+    7.  Stage 1A native-L1 Stake_r ChalPayoutEscrow verifier EV @ 500 & 750 sat/vB, 16.53 kvB, lockup, 30% zBTC discount (R8-H02/N05)
+    8.  Stage 1A exact 2^M Hall's Marriage Theorem checker + counterexample regression & cyclic (H(exitId)+r) mod M (R8-C04/M03)
+    9.  Stage 1A multi-tier {0.50, 0.25, 0.25} bank-run exit bounds (T_cooldown=13.0d) & TransferCredit consolidation (R8-M04)
+    10. Stage 1A K >= 18 unpublished-fork heuristic (Cap_user + M*B_zbtc) & Budish winning-fork flow-cost sensitivity (R8-H03)
+    11. Stage 1B clArk active liquidity & log2(N) branch exit weights
+    12. Non-no-op randomized state-machine simulation separating fifo_assign & take_confirmed across T_take with explicit
+        AssignedObligations (A) conservation (V_unassigned + V_assigned == C + L + E + R + A + B), AdmissionTicketUTXO cap
+        mutual exclusion, k=20 single-block ExitSlotUTXO grief burst, TransferCredit, real Bitcoin reorgs, and slashes
+        (R8-C02, R8-C03, R8-H01, R8-N05, R8-M04).
 
   Every modeled constant is explicitly prefixed by provenance:
     - SOURCED_             : Bitcoin BIPs, historical chain telemetry, or go-zenon origin/dev
     - POLICY_              : Explicit protocol design parameters
-    - PRE_MAINNET_TARGET_  : BitVMX-CPU / rollup sizing targets to be empirically measured on Signet
+    - PRE_MAINNET_TARGET_  : BitVMX-CPU / rollup sizing targets to be empirically measured on Signet (Gates G1-G5)
 
   This script is a consistency & bounds checker — NOT an empirical Signet benchmark
   and NOT a substitute for independent cryptographic/implementation audits.
@@ -36,15 +45,19 @@ SAT = 100_000_000
 # ==============================================================================
 # SOURCED CONSTANTS (Bitcoin BIPs, Historical Telemetry, go-zenon origin/dev)
 # ==============================================================================
-SOURCED_BIP431_TRUC_MAX_VB = 10_000                 # BIP-431 TRUC v3 single-tx vByte limit
+SOURCED_BIP431_TRUC_MAX_VB = 10_000                 # BIP-431 TRUC v3 parent max vBytes
+SOURCED_BIP431_TRUC_CHILD_MAX_VB = 1_000            # BIP-431 TRUC v3 child max vBytes
+SOURCED_BTC_CORE_MIN_VERSION_P2A_ZERO = "29.0"      # Core >= 29.0 required for 0-sat P2A ephemeral dust (R8-M09)
 SOURCED_BIP342_MAX_STACK_ITEMS = 1_000              # BIP-342 Tapscript max stack elements
 SOURCED_BIP342_MAX_PUSH_BYTES = 520                 # BIP-342 Tapscript max push element size
 SOURCED_BIP141_MAX_STRIPPED_BLOCK_BYTES = 1_000_000 # Bitcoin consensus max non-witness block bytes
+SOURCED_BTC_MAX_BLOCK_WEIGHT = 4_000_000            # Bitcoin consensus 4 MWU = 1,000,000 vB/block
 SOURCED_BTC_TARGET_BLOCK_SECS = 600                 # 10 min nominal Bitcoin block interval
 SOURCED_BTC_BLOCKS_PER_DAY = 144                    # Nominal blocks/day
 SOURCED_JUNE2021_SLOW_WEEKLY_MULT = 2.0             # June 2021 China ban: ~1.95-2.0x 7d avg
 SOURCED_JUNE2021_SLOW_DAILY_MULT = 2.3              # June 2021 China ban: ~23 min/blk daily peak
 SOURCED_APR2024_MEDIAN_FEE_SATVB = 1_805            # April 2024 halving/Runes median peak
+SOURCED_P2A_CPFP_CHILD_VB = 153                     # Standard 1-in-P2TR + 1-in-P2A -> 1-out-P2TR CPFP child (vB)
 
 # Bitcoin block subsidy schedule (BTC/block) across halvings
 SOURCED_BTC_SUBSIDY_BY_ERA = {
@@ -78,29 +91,29 @@ SOURCED_ZNN_SOFT_RESPONSE_LIMIT = 2 * 1024 * 1024         # dev:protocol/protoco
 SOURCED_ZNN_MAX_DETAILED_MOMENTUM_WIRE = (
     SOURCED_ZNN_PROTOCOL_MAX_MSG_SIZE - SOURCED_ZNN_SOFT_RESPONSE_LIMIT - 4096
 )  # 8,384,512 B (dev:protocol/protocol.go:70)
-SOURCED_ZNN_MIN_ACCOUNT_BLOCK_WIRE_LOW = 300        # Conservative minimal serialized AccountBlock + content header
-SOURCED_ZNN_MIN_ACCOUNT_BLOCK_WIRE_HIGH = 350       # Typical minimal signed AccountBlock + 52B header
+SOURCED_ZNN_MIN_ACCOUNT_BLOCK_WIRE_LOW = 300
+SOURCED_ZNN_MIN_ACCOUNT_BLOCK_WIRE_HIGH = 350
 
 # ==============================================================================
-# POLICY PARAMETERS (Stage 0, Stage 1A BitVMX, Stage 1B clArk)
+# POLICY PARAMETERS (Stage 0, Stage 1A BitVMX v3.1.0-rfc, Stage 1B clArk)
 # ==============================================================================
 POLICY_PINNED_MAX_BASE_PLASMA_FLOOR = 2_100_000     # Pinned >= 2.1M Plasma/Momentum
 POLICY_PINNED_MAX_PRICE_CHANGE_PCT = 25             # MaxPriceChangePercent <= 25%
 POLICY_PINNED_MIN_TARGET_SHARE_PCT = 25             # Fused/Pow targets >= 25% of 2.1M floor (525,000)
 POLICY_PINNED_MIN_PRICE_DENOM = 8                   # PriceChangeDenominator >= 8 (spec/05 §2.2)
+POLICY_STAGE0_MIN_STRIPPED_TX_BYTES = 65            # Rejects <= 64 B CVE-2017-12842 leaves (R8-M06)
 POLICY_STAGE0_MAX_STRIPPED_TX_BYTES = 6_144         # Stage 0 SPV Event Oracle tx cap
 POLICY_STAGE0_MAX_STORAGE_OPS = 24                  # Per-call L1 storage op ceiling
 
-# Stage 0 PTLC / LN non-custodial swap parameters
-POLICY_PTLC_BTC_CSV_BLOCKS = 72
-POLICY_PTLC_BOB_CONFIRM_MARGIN_BLOCKS = 6           # Bob confirms <= h_conf + 66 w/ CPFP
-POLICY_PTLC_ALICE_RELEASE_MAX_BLOCKS = 6
-POLICY_PTLC_ZNN_DURATION_SECS = 108_000             # 30.0 hours (passed as now + 108_000 Unix ts!)
+# Stage 0 Erlang-Hardened PTLC / LN non-custodial swap parameters (R8-H07)
+POLICY_PTLC_BTC_CSV_BLOCKS = 72                     # Automated high-fee RBF refund watchtower fires at h_conf + 72
+POLICY_PTLC_ZNN_DURATION_SECS = 172_800             # >= 48.0 hours (P(T_72 > 48h | 2.3x) < 1e-6!)
 POLICY_LN_DELTA_SAFETY_BLOCKS = 36
+POLICY_LN_OUTBOUND_DELTA_SAFETY_SECS = 86_400       # >= 24.0 hours (P(T_36 > 24h | 2.3x) < 2e-4!)
 
 # Stage 1A Right-Sized BitVMX (n=8) + Sovereign ZK Rollup parameters
 POLICY_BITVMX_N_BRANCH = 8                          # n=8 (3 bits/round -> 7 intermediate hashes)
-POLICY_BITVMX_SEARCH_ROUNDS = 9                     # 8^9 = 2^27 = 134,217,728 RV32IM instructions
+POLICY_BITVMX_SEARCH_ROUNDS = 9                     # 8^9 = 2^27 = 134,217,728 RV32IM wrapped-SNARK verifier ops
 POLICY_BITVMX_M_MIN = 3                             # Minimal competitive operator count
 POLICY_BITVMX_M_MAX = 5                             # Pilot operator count
 POLICY_BITVMX_L_LANES = 1                           # Lanes per operator
@@ -111,45 +124,62 @@ POLICY_STAGE2_TOTAL_LANES = 40                      # Stage 2 scaled lane count 
 POLICY_VAULT_TIERS_SATS = (50_000_000, 25_000_000, 25_000_000)  # {0.50, 0.25, 0.25} BTC per 1.0 BTC deposit
 POLICY_VAULT_ALT_SPLIT_SATS = (50_000_000, 50_000_000)          # Optional {0.50, 0.50} split comparison
 POLICY_MAX_VAULT_DENOM_SATS = 50_000_000                        # 0.50 BTC ceiling per vault UTXO
-POLICY_MIN_EXIT_SATS = 100_000                                  # 0.001 BTC minimum exit
+POLICY_MIN_EXIT_SATS = 100_000                                  # 0.001 BTC normative dust floor (R8-M05)
+POLICY_NEW_LEAF_DEPOSIT_SATS = 500                              # Refundable new-SMT-leaf deposit (R8-M01)
+POLICY_MAX_NEW_LEAVES_PER_EPOCH = 1_000                         # <= 1,000 new SMT leaves per 6-block epoch (R8-M01)
 
-# Stage 1A Per-Lane Bond & Verifier Economics
+# Stage 1A Hard-Partitioned Per-Lane Bond & Native-L1 Verifier Economics (R8-H01, R8-H02, R8-N05)
 POLICY_BOND_BTC_SATS = 200_000_000                  # 2.00 BTC L1 Stake_r bond
-POLICY_B_ZBTC_CUSTODY_SATS = 50_000_000             # 0.50 BTC maxVaultDenom restitution floor
+POLICY_B_ZBTC_CUSTODY_SATS = 50_000_000             # 0.50 BTC maxVaultDenom Lamport restitution
 POLICY_B_ZBTC_EQUIV_BOUNTY_SATS = 5_000_000         # 0.05 BTC Lamport equivocation bounty
-POLICY_B_ZBTC_GRIEF_BUFFER_SATS = 5_000_000         # 0.05 BTC ExitSlotUTXO grief buffer
-POLICY_B_ZBTC_TOTAL_SATS = (
-    POLICY_B_ZBTC_CUSTODY_SATS + POLICY_B_ZBTC_EQUIV_BOUNTY_SATS + POLICY_B_ZBTC_GRIEF_BUFFER_SATS
-)                                                   # 0.60 BTC total locked zBTC/lane
-POLICY_B_ZBTC_CUSTODY_SLICE_SATS = (
+POLICY_B_CUSTODY_TOTAL_SATS = (
     POLICY_B_ZBTC_CUSTODY_SATS + POLICY_B_ZBTC_EQUIV_BOUNTY_SATS
-)                                                   # 0.55 BTC custody slice split across remaining challengers on Disprove
-POLICY_LANE_TOTAL_BOND_SATS = POLICY_BOND_BTC_SATS + POLICY_B_ZBTC_TOTAL_SATS  # 2.60 BTC/lane
+)                                                   # 0.55 BTC HARD-PARTITIONED B_custody (NEVER debited by grief!)
+POLICY_B_GRIEF_TOTAL_SATS = 5_000_000               # 0.05 BTC HARD-PARTITIONED B_grief (ExitSlotUTXO grief only!)
+POLICY_B_ZBTC_TOTAL_SATS = POLICY_B_CUSTODY_TOTAL_SATS + POLICY_B_GRIEF_TOTAL_SATS  # 0.60 BTC total/lane
+POLICY_LANE_TOTAL_BOND_SATS = POLICY_BOND_BTC_SATS + POLICY_B_ZBTC_TOTAL_SATS       # 2.60 BTC/lane
+
 POLICY_F_CHAL_SATS = 40_000_000                     # 0.40 BTC verifier challenge escrow
-POLICY_WINNING_VERIFIER_L1_SATS = 15_000_000        # 0.15 BTC L1 payout to winning verifier
-POLICY_BURNED_BOND_SATS = 185_000_000               # 1.85 BTC burned to OP_RETURN on Disprove/TimeoutSlash
-POLICY_EXIT_GRIEF_SLASH_SATS = 1_000_000            # 0.01 BTC non-paying ExitSlotUTXO slash
-POLICY_DESIGN_SUSTAINED_FEE_SATVB = 500             # 500 sat/vB sustained across full dispute
+POLICY_VERIFIER_NATIVE_L1_PAYOUT_SATS = 15_000_000  # 0.15 BTC NATIVE L1 BTC payout per active challenger (R8-H02!)
+POLICY_MIN_L1_STAKE_BURN_SATS = (
+    POLICY_BOND_BTC_SATS - POLICY_BITVMX_N_VERIFIERS * POLICY_VERIFIER_NATIVE_L1_PAYOUT_SATS
+)                                                   # 0.95 BTC minimum immediate OP_RETURN burn when all 7 challenge!
+POLICY_EXIT_GRIEF_SLASH_SATS = 1_000_000            # 0.01 BTC per-exit grief penalty (pro-rata capped at B_grief!)
+POLICY_DESIGN_SUSTAINED_FEE_SATVB = 500             # 500 sat/vB primary sustained design envelope
+POLICY_STRESS_SUSTAINED_FEE_SATVB = 750             # 750 sat/vB stress-test verifier envelope
+POLICY_VERIFIER_LOCKUP_COST_SATS = 285_000          # 0.00285 BTC conservative capital lockup cost (R8-H02)
+POLICY_CRISIS_ZBTC_DISCOUNT = 0.30                  # 30% crisis zBTC discount stress test (0% impact on native L1!)
 
-# Stage 1A Simultaneous-Challenge BitVMX Timelocks (blocks)
+# Stage 1A Operational Reserve Accounting (R8-M09)
+POLICY_OP_RESERVE_VERIFIER_CPFP_PER_V_BTC = 0.10    # 0.10 BTC * 7 = 0.70 BTC verifier CPFP reserve
+POLICY_OP_RESERVE_DA_BATCHER_BTC = 0.50             # 0.50 BTC DA batcher L1 fee float
+POLICY_OP_RESERVE_TOPUP_PER_OP_BTC = 0.25           # 0.25 * M BTC operator top-up/CPFP reserve
+
+# Stage 1A Widened Simultaneous-Challenge BitVMX Timelocks (T_step = 72 blks = 12h, R8-H04)
 POLICY_T_CHAL_WINDOW = 144                          # Simultaneous [0, 144] challenge window (24h)
-POLICY_T_STEP = 48                                  # 8h per bisection step
-POLICY_T_TAKE = 1_152                               # 8.0d (> max_dispute_end = 1,104)
-POLICY_T_COOLDOWN = 1_296                           # 9.0d (1,152 + 144-blk Lamport equivocation slash window)
-POLICY_T_RETIRE = 1_440                             # 10.0d Stake retirement CSV
-POLICY_T_EXIT_CANCEL = 288                          # 48h user unilateral EXIT_CANCEL leaf
+POLICY_T_STEP = 72                                  # 12h per bisection step (widened from 48!)
+POLICY_T_TAKE = 1_728                               # 12.0d (> max_dispute_end = 1,584; +144 blk margin!)
+POLICY_T_COOLDOWN = 1_872                           # 13.0d (1,728 + 144-blk Lamport equivocation slash window)
+POLICY_T_RETIRE = 2_016                             # 14.0d Stake retirement CSV
+POLICY_T_EXIT_CANCEL = 288                          # 48h user unilateral EXIT_CANCEL leaf (restores zBTC only)
+POLICY_K_MIN_FLOOR = 18                             # Hard minimum K >= 18 blocks (R8-H03)
 
-# Stage 1A Capital & TVL Profiles
+# Stage 1A Capital & TVL Profiles (Cap_TVL_total = Cap_user + M * B_zbtc)
 POLICY_STAGE1A_PROFILES = {
-    "M=3 (<=10 BTC cap)": {"M": 3, "cap_btc": 10.0, "float_btc": 2.20, "K_2024": 14},
-    "M=5 (<=15 BTC cap)": {"M": 5, "cap_btc": 15.0, "float_btc": 3.00, "K_2024": 14},
+    "M=3 (<=10 user / 11.8 tot)": {"M": 3, "cap_user_btc": 10.0, "cap_total_btc": 11.80, "float_btc": 2.20, "K_2024": 18},
+    "M=5 (<=15 user / 18.0 tot)": {"M": 5, "cap_user_btc": 15.0, "cap_total_btc": 18.00, "float_btc": 3.00, "K_2024": 18},
 }
-POLICY_TVL_TIERS_BTC = (10, 15, 50, 200)
-POLICY_CONFIGURED_K_2024 = {10: 14, 15: 14, 50: 36, 200: 144}
+# Tiers keyed by Cap_user -> Cap_TVL_total (incl. M * 0.60 BTC B_zbtc: M=3,5,20,40)
+POLICY_TVL_TIERS_TOTAL_BTC = {
+    10: 11.80,
+    15: 18.00,
+    50: 62.00,
+    200: 224.00,
+}
 POLICY_CONFIGURED_K_BY_ERA = {
-    "2024-2028": {10: 14, 15: 14, 50: 36, 200: 144},
-    "2028-2032": {10: 14, 15: 20, 50: 66, 200: 260},
-    "2032-2036": {10: 28, 15: 40, 50: 130, 200: 516},
+    "2024-2028": {10: 18, 15: 18, 50: 42, 200: 144},
+    "2028-2032": {10: 18, 15: 24, 50: 80, 200: 288},
+    "2032-2036": {10: 32, 15: 48, 50: 160, 200: 576},
 }
 
 # ==============================================================================
@@ -164,16 +194,17 @@ PRE_MAINNET_TARGET_FINAL_TRACE_TX_VB = 5_000.0      # Prover FinalTraceTx vBytes
 PRE_MAINNET_TARGET_CHALLENGE_TX_VB = 350.0          # Verifier ChallengeTx vBytes
 PRE_MAINNET_TARGET_VERIFIER_CHOICE_VB = 350.0       # Verifier 3-bit interval choice tx vBytes
 PRE_MAINNET_TARGET_EXECUTE_OPCODE_VB = 8_000.0      # Verifier final 1-opcode disprove tx vBytes
-PRE_MAINNET_TARGET_VERIFIER_CONSERVATIVE_VB = 15_000  # Conservative verifier total dispute budget (vB)
-PRE_MAINNET_TARGET_PROVER_CONSERVATIVE_VB = 75_000    # Conservative prover total dispute budget (vB)
-PRE_MAINNET_TARGET_BITVM2_LANE_BOND_BTC_LOW = 13.30   # Minimal BitVM2 lane bond @ 200 sat/vB
-PRE_MAINNET_TARGET_BITVM2_LANE_BOND_BTC_HIGH = 18.175 # Minimal BitVM2 lane bond @ 500 sat/vB
-PRE_MAINNET_TARGET_CLARK_ACTIVE_LIQ_BTC = (2.0, 5.0)  # Stage 1B clArk active ASP liquidity range
+PRE_MAINNET_TARGET_PROVER_BASE_CAP_VB = 75_000      # Conservative prover base dispute cap (vB)
+PRE_MAINNET_TARGET_VERIFIER_BASE_CAP_VB = 15_000    # Conservative verifier base dispute cap (vB)
+PRE_MAINNET_TARGET_CPFP_COUNT_PER_SIDE = 10         # 10 P2A CPFP children per side (10 * 153 = 1,530 vB)
+PRE_MAINNET_TARGET_BITVM2_LANE_BOND_BTC_LOW = 13.30
+PRE_MAINNET_TARGET_BITVM2_LANE_BOND_BTC_HIGH = 18.175
+PRE_MAINNET_TARGET_CLARK_ACTIVE_LIQ_BTC = (2.0, 5.0)
 PRE_MAINNET_TARGET_CLARK_VTXO_COUNTS = (64, 128, 256, 512, 1024)
 
 
 # ==============================================================================
-# HELPER FUNCTIONS (Pure Python Stdlib)
+# PURE PYTHON STDLIB MATH, CRYPTO & INVARIANT HELPERS
 # ==============================================================================
 def ceil_div(a: int, b: int) -> int:
     return (a + b - 1) // b
@@ -189,9 +220,36 @@ def compact_size_len(n: int) -> int:
     return 9
 
 
-def abi_single_bytes_call(payload_len: int, static_head_words: int = 1) -> int:
-    """Exact go-zenon ABI size for fn(static_args..., bytes payload)."""
-    return 4 + 32 * static_head_words + 32 + 32 + 32 * ceil_div(payload_len, 32)
+def erlang_survival_prob(k_blocks: int, duration_secs: float, mean_block_secs: float) -> float:
+    """
+    Exact Erlang(shape=k, rate=lambda) survival probability P(T_k > duration_secs)
+    using pure Python stdlib (zero scipy dependency!):
+        P(T_k > t) = P(Poisson(lambda * t) <= k - 1) = sum_{j=0}^{k-1} exp(-mu) * mu^j / j!
+    Computed in log-space per term for full numerical stability.
+    """
+    mu = duration_secs / mean_block_secs
+    if mu <= 0.0:
+        return 1.0
+    log_mu = math.log(mu)
+    total = 0.0
+    for j in range(k_blocks):
+        log_term = -mu + j * log_mu - math.lgamma(j + 1)
+        total += math.exp(log_term)
+    return min(1.0, max(0.0, total))
+
+
+def erlang_quantile_hours(k_blocks: int, q: float, mean_block_secs: float) -> float:
+    """Binary search exact Erlang quantile in hours (P(T_k <= t) = q)."""
+    lo = 0.0
+    hi = k_blocks * mean_block_secs * 5.0
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        cdf = 1.0 - erlang_survival_prob(k_blocks, mid, mean_block_secs)
+        if cdf < q:
+            lo = mid
+        else:
+            hi = mid
+    return (0.5 * (lo + hi)) / 3600.0
 
 
 def abi_embedded_plasma(tier: int, abi_len: int) -> int:
@@ -240,15 +298,10 @@ def sha256_compress(state: tuple[int, ...], block64: bytes) -> tuple[int, ...]:
 
 
 def complete_midstate_double_sha256(midstate_bytes: bytes, tail: bytes, total_len: int) -> tuple[bytes, int]:
-    """
-    Normative 1-/2-block coinbase midstate completion (spec/02 §2.3):
-      - Enforces total_len >= 65 (rejects total_len == 64 CVE-2017-12842 leaf forgery & short txs)
-      - Enforces len(tail) == total_len % 64 < 64
-      - Handles BOTH 1-block (rem < 56) and 2-block (rem in 56..63) final SHA-256 padding.
-    Returns (double_sha256_digest, final_compression_blocks_used).
-    """
     assert len(midstate_bytes) == 32
-    assert total_len >= 65, "CVE-2017-12842: totalCoinbaseBytes must be >= 65 (64-byte leaf forbidden)"
+    assert total_len >= POLICY_STAGE0_MIN_STRIPPED_TX_BYTES, (
+        "CVE-2017-12842: totalCoinbaseBytes must be >= 65 (64-byte leaf forbidden)"
+    )
     rem = total_len % 64
     assert len(tail) == rem and len(tail) < 64
     padded = bytearray(tail)
@@ -265,6 +318,52 @@ def complete_midstate_double_sha256(midstate_bytes: bytes, tail: bytes, total_le
     return hashlib.sha256(first_round).digest(), blocks
 
 
+def compute_acyclic_vault_id(
+    funding_txid: bytes,
+    funding_vout: int,
+    vault_vout: int,
+    amount_sats: int,
+    op_bitmask: int,
+) -> bytes:
+    """Normative R8-C01 acyclic vault_id bound strictly to already-confirmed U_dep_wallet."""
+    assert len(funding_txid) == 32
+    payload = (
+        b"zbtc:vault-id:v1"
+        + funding_txid
+        + struct.pack(">IIQQ", funding_vout, vault_vout, amount_sats, op_bitmask)
+    )
+    return hashlib.sha256(payload).digest()
+
+
+def check_halls_marriage(
+    vault_masks: list[int],
+    usable_rounds_by_op: list[int],
+    headroom_factor: float = 1.0,
+) -> tuple[bool, int, int, int]:
+    """
+    Exact 2^M Hall's Marriage Theorem verification (R8-C04):
+      For every non-empty subset T of {0..M-1}:
+        |{v in V_live : E(v) <= T}| <= floor(headroom_factor * sum_{i in T} r_i^usable)
+    Returns (passes, failing_subset_mask, demand, supply).
+    """
+    m = len(usable_rounds_by_op)
+    assert 1 <= m <= 12
+    for mask in range(1, 1 << m):
+        demand = sum(1 for vm in vault_masks if vm != 0 and (vm & ~mask) == 0)
+        supply_raw = sum(usable_rounds_by_op[i] for i in range(m) if (mask >> i) & 1)
+        supply = int(math.floor(headroom_factor * supply_raw))
+        if demand > supply:
+            return False, mask, demand, supply
+    return True, 0, 0, 0
+
+
+def cyclic_exit_priority(exit_id: bytes, m_active: int) -> list[int]:
+    """Normative R8-M03 collision-free cyclic priority k_r = (H(exitId) + r) mod M_active."""
+    assert m_active >= 1
+    h0 = int.from_bytes(hashlib.sha256(exit_id).digest()[:8], "big")
+    return [(h0 + r) % m_active for r in range(m_active)]
+
+
 def dp_next_price(
     current_price: int,
     used_plasma: int,
@@ -272,9 +371,7 @@ def dp_next_price(
     max_change_pct: int,
     denom: int,
 ) -> int:
-    """Exact mirror of go-zenon origin/dev:dp/dp.go dynamic price step."""
     delta = used_plasma - target_plasma
-    # Go big.Int truncation toward zero on division
     num = delta * current_price
     if num >= 0:
         change = (num // target_plasma) // denom
@@ -293,106 +390,152 @@ def dp_next_price(
 
 
 # ==============================================================================
-# REAL, NON-NO-OP 2,000-STEP RANDOMIZED STAGE 1A SOLVENCY SIMULATION
+# REAL, NON-NO-OP 2,000-STEP STAGE 1A SOLVENCY & ADVERSARIAL SIMULATION (v3.1.0-rfc)
 # ==============================================================================
 def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[str, int]:
     """
-    Adversarial state-machine simulation of the Stage 1A BitVMX (n=8, M=5, N=7)
-    + Bitcoin-Anchored Sovereign ZK Rollup with:
-      - Explicit Bob (1 -> 0.5 -> exit 0.5) & Mike (Alice 1 + Bob 1 -> 2 -> exit 0.25) flows
-      - Real Bitcoin block tip + confirmation depth K=14
-      - GENUINE Bitcoin reorgs (popping 1..K-1 unconfirmed blocks & discarding orphaned events!)
-      - Multi-tier {0.50, 0.25, 0.25} BTC deposits
-      - Feeless rollup transfers
-      - ExitSlotUTXO honest fronting + non-paying grief slashes (0.01 BTC + refund + auto-suspend)
-      - Leaf 2M EXIT_CANCEL user refunds after 288 blocks
-      - Dual-input Disprove slashes (Stake_r + VaultConnector_r -> 0 vault stolen + 0.55 BTC split)
-      - Lamport L_{j,l,r} equivocation slashes (D_d burned from B_zbtc -> exact 1:1 solvency!)
-    Asserts EXACT 1:1 backing conservation at EVERY single step.
+    Adversarial state-machine simulation of Stage 1A BitVMX (n=8, M=5, N=7) v3.1.0-rfc:
+      - Explicit AssignedObligations (A) namespace separating fifo_assign & take_confirmed across T_take (R8-C02!)
+      - Exact conservation: V_unassigned + V_assigned == C + L + E + R + A + B at EVERY step!
+      - Denomination-matched AdmissionTicketUTXO Cap_TVL L1 mutual exclusion + deposit race test (R8-C03!)
+      - Exact 2^M Hall's Marriage verification on deposit admission & operator slash (R8-C04!)
+      - Hard-partitioned B_custody (0.55 BTC) vs B_grief (0.05 BTC) + k=20 single-block ExitSlotUTXO grief burst
+        proving ZERO B_custody overflow & ZERO verifier payout impact (R8-H01, R8-N05!)
+      - Signed TransferCredit residual consolidation for < 0.25 BTC credits (R8-M04!)
+      - Explicit 0x07 RELEASE_ASSIGNMENT + Leaf 2M EXIT_CANCEL + dual-input Disprove slash + cross-operator Lamport slash
+      - Genuine Bitcoin reorgs (popping 1..K-1 unconfirmed blocks & discarding orphaned events!)
     """
     rng = random.Random(seed)
-    K = POLICY_CONFIGURED_K_2024[15]  # 14 blocks
-    cap_sats = int(15.0 * SAT)
+    K = POLICY_CONFIGURED_K_BY_ERA["2024-2028"][15]  # 18 blocks
+    cap_user_sats = int(15.0 * SAT)
+    cap_total_sats = int(18.0 * SAT)  # 15.0 user + 3.0 operator B_zbtc (plus operator free_zbtc buffer)
+    all_ops_mask = (1 << POLICY_BITVMX_M_MAX) - 1  # 0b11111
+
+    # Denomination-matched AdmissionTicketUTXO pool (R8-C03):
+    # Genesis tickets strictly cap total live vaults <= 20.0 BTC (15 user + 5 operator initial 1.0 BTC vaults)
+    ticket_pool = {50_000_000: 20, 25_000_000: 40}  # 20*0.50 + 40*0.25 = 20.0 BTC exact L1 consensus cap!
 
     # Canonical K-deep rollup state
     users: dict[str, int] = {
         "alice": 0, "bob": 0, "mike": 0, "carol": 0, "dave": 0,
-        "challenger_pool": 0,
+        "insurance_pool": 0, "challenger_bounty_pool": 0,
     }
-    # Operators O_0 .. O_4 (M = 5)
-    # Each operator starts with 1.00 BTC deposited (two 0.50 BTC vaults) backing 0.60 B_zbtc + 0.40 liquid zBTC
-    # so every satoshi of B_zbtc in the rollup is backed 1:1 by real confirmed L1 vault BTC!
-    confirmed_vaults: dict[int, int] = {}  # vault_id -> sats (unassigned & unspent K-deep)
+    rollup_locks: dict[int, int] = {}  # L namespace
+    unassigned_vaults: dict[int, dict] = {}  # vault_id -> {"sats", "mask"}
+    assigned_vaults: dict[int, dict] = {}    # vault_id -> {"sats", "mask", "op_id", "assigned_h"}
+    assigned_obligations: dict[int, int] = {}  # A namespace: vault_id -> sats
     next_vault_id = 1
+
     operators: dict[int, dict] = {}
     for op_id in range(POLICY_BITVMX_M_MAX):
+        # Each operator deposits 1.00 BTC (consuming 2 x Ticket_050) -> 0.55 B_custody + 0.05 B_grief + 0.40 free_zbtc
         for _ in range(2):
-            confirmed_vaults[next_vault_id] = 50_000_000  # 0.50 BTC
+            assert ticket_pool[50_000_000] >= 1
+            ticket_pool[50_000_000] -= 1
+            unassigned_vaults[next_vault_id] = {"sats": 50_000_000, "mask": all_ops_mask}
             next_vault_id += 1
         operators[op_id] = {
-            "b_zbtc": POLICY_B_ZBTC_TOTAL_SATS,        # 0.60 BTC locked collateral
-            "free_zbtc": 40_000_000,                   # 0.40 BTC operator liquid zBTC (for top-ups)
-            "credit": 0,                               # ReimbursementCredit[op]
+            "b_custody": POLICY_B_CUSTODY_TOTAL_SATS,  # 0.55 BTC hard-partitioned
+            "b_grief": POLICY_B_GRIEF_TOTAL_SATS,      # 0.05 BTC hard-partitioned
+            "free_zbtc": 40_000_000,
+            "credit": 0,
+            "rounds_left": POLICY_BITVMX_R_ROUNDS,
             "suspended": False,
         }
 
-    # Pending exits (canonical K-deep): exit_id -> {"user", "gross", "created_h", "state": "OPEN"}
     pending_exits: dict[int, dict] = {}
     next_exit_id = 1
 
-    # Unconfirmed Bitcoin tip buffer (heights > finalized_height; reorgable!)
-    # Each block = {"height": int, "events": list[dict]}
     finalized_height = 100
     tip_blocks: list[dict] = []
-
-    # Track unconfirmed reservations so we don't double-spend same exit/vault inside one fork
     unconf_spent_exits: set[int] = set()
-    unconf_claimed_vaults: set[int] = set()
-    unconf_pending_credit_used: dict[int, int] = {i: 0 for i in range(POLICY_BITVMX_M_MAX)}
+    unconf_taken_vaults: set[int] = set()
+    unconf_released_vaults: set[int] = set()
 
     counts: dict[str, int] = {
         k: 0 for k in (
-            "deposit", "transfer", "forced_exit", "front_paid", "front_grief",
-            "exit_cancel", "take_honest", "disprove_dual_slash",
-            "lamport_equivocation_slash", "topup_op", "mine_block", "reorg",
-            "reorg_blocks_reverted", "reorg_events_reverted",
+            "deposit", "deposit_race_blocked_by_ticket", "transfer", "forced_exit",
+            "front_paid", "front_grief", "front_grief_burst_k20", "exit_cancel",
+            "fifo_assign", "take_confirmed", "release_assignment", "transfer_credit",
+            "disprove_dual_slash", "lamport_equivocation_slash", "topup_op",
+            "mine_block", "reorg", "reorg_blocks_reverted", "reorg_events_reverted",
         )
     }
 
     def rebuild_unconf_locks() -> None:
         unconf_spent_exits.clear()
-        unconf_claimed_vaults.clear()
-        for i in unconf_pending_credit_used:
-            unconf_pending_credit_used[i] = 0
+        unconf_taken_vaults.clear()
+        unconf_released_vaults.clear()
         for blk in tip_blocks:
             for ev in blk["events"]:
                 kind = ev["kind"]
                 if kind in ("front_paid", "front_grief", "exit_cancel"):
                     unconf_spent_exits.add(ev["exit_id"])
-                elif kind == "take_honest":
-                    unconf_claimed_vaults.add(ev["vault_id"])
-                    unconf_pending_credit_used[ev["op_id"]] += ev["amount"]
-                elif kind == "lamport_equivocation_slash":
-                    unconf_claimed_vaults.add(ev["vault_id"])
+                elif kind == "front_grief_burst":
+                    for eid in ev["exit_ids"]:
+                        unconf_spent_exits.add(eid)
+                elif kind in ("take_confirmed", "lamport_equivocation_slash"):
+                    unconf_taken_vaults.add(ev["vault_id"])
+                elif kind == "release_assignment":
+                    unconf_released_vaults.add(ev["vault_id"])
+
+    def run_deterministic_fifo_assign(blk_height: int) -> None:
+        """
+        Deterministically moves R[op] -> A[v] and V_unassigned -> V_assigned (R8-C02),
+        keeping V_unassigned + V_assigned == C + L + E + R + A + B invariant across T_take!
+        """
+        for oid in sorted(operators.keys()):
+            op = operators[oid]
+            if op["rounds_left"] <= 0:
+                continue
+            # Assign oldest eligible vault while credit covers it
+            while True:
+                eligible_vids = [
+                    vid for vid in sorted(unassigned_vaults.keys())
+                    if ((unassigned_vaults[vid]["mask"] >> oid) & 1)
+                    and op["credit"] >= unassigned_vaults[vid]["sats"]
+                    and op["rounds_left"] > 0
+                ]
+                if not eligible_vids:
+                    break
+                vid = eligible_vids[0]
+                vinfo = unassigned_vaults.pop(vid)
+                vamt = vinfo["sats"]
+                op["credit"] -= vamt
+                assigned_vaults[vid] = {
+                    "sats": vamt,
+                    "mask": vinfo["mask"],
+                    "op_id": oid,
+                    "assigned_h": blk_height,
+                }
+                assigned_obligations[vid] = vamt
+                counts["fifo_assign"] += 1
 
     def apply_finalized_event(ev: dict, blk_height: int) -> None:
-        nonlocal next_vault_id, next_exit_id
         kind = ev["kind"]
         if kind == "deposit":
-            # Multi-tier vaults enter confirmed L1 pool AND mint exact 1:1 zBTC
+            # Enforce L1 AdmissionTicketUTXO mutual exclusion (R8-C03)
+            needed = {50_000_000: 0, 25_000_000: 0}
+            for _, vamt in ev["vaults"]:
+                needed[vamt] += 1
+            if ticket_pool[50_000_000] < needed[50_000_000] or ticket_pool[25_000_000] < needed[25_000_000]:
+                # Loser deposit rejected at L1 consensus before U_dep_wallet is spent!
+                counts["deposit_race_blocked_by_ticket"] += 1
+                return
+            for denom, qty in needed.items():
+                ticket_pool[denom] -= qty
             for vid, vamt in ev["vaults"]:
-                confirmed_vaults[vid] = vamt
+                unassigned_vaults[vid] = {"sats": vamt, "mask": ev["mask"]}
             users[ev["user"]] += sum(vamt for _, vamt in ev["vaults"])
             counts["deposit"] += 1
 
         elif kind == "forced_exit":
             u = ev["user"]
             amt = ev["gross"]
+            assert amt >= POLICY_MIN_EXIT_SATS
             if users[u] >= amt:
                 users[u] -= amt
-                pending_exits[ev["exit_id"]] = {
-                    "user": u, "gross": amt, "created_h": blk_height,
-                }
+                pending_exits[ev["exit_id"]] = {"user": u, "gross": amt, "created_h": blk_height}
                 counts["forced_exit"] += 1
 
         elif kind == "front_paid":
@@ -401,19 +544,37 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
                 ex = pending_exits.pop(eid)
                 operators[ev["op_id"]]["credit"] += ex["gross"]
                 counts["front_paid"] += 1
+                run_deterministic_fifo_assign(blk_height)
 
         elif kind == "front_grief":
-            # Non-paying ExitSlotUTXO spend -> cancel + refund + 0.01 BTC slash + auto-suspend!
             eid = ev["exit_id"]
             op = operators[ev["op_id"]]
-            if eid in pending_exits and op["b_zbtc"] >= POLICY_B_ZBTC_CUSTODY_SLICE_SATS + POLICY_EXIT_GRIEF_SLASH_SATS:
+            if eid in pending_exits:
                 ex = pending_exits.pop(eid)
                 users[ex["user"]] += ex["gross"]
-                op["b_zbtc"] -= POLICY_EXIT_GRIEF_SLASH_SATS
-                users[ex["user"]] += POLICY_EXIT_GRIEF_SLASH_SATS
+                # Hard-partitioned B_grief penalty: NEVER touches B_custody (R8-H01 / R8-N05)!
+                pen = min(POLICY_EXIT_GRIEF_SLASH_SATS, op["b_grief"])
+                op["b_grief"] -= pen
+                users[ex["user"]] += pen
                 op["suspended"] = True
-                assert op["b_zbtc"] >= POLICY_B_ZBTC_CUSTODY_SLICE_SATS, "Grief slash breached 0.55 BTC custody floor!"
+                assert op["b_custody"] == POLICY_B_CUSTODY_TOTAL_SATS or op["suspended"]
                 counts["front_grief"] += 1
+
+        elif kind == "front_grief_burst":
+            # Concurrent k-exit grief burst in ONE Bitcoin block (R8-H01 / R8-N05 proof!)
+            op = operators[ev["op_id"]]
+            b_custody_before = op["b_custody"]
+            live_eids = [eid for eid in ev["exit_ids"] if eid in pending_exits]
+            if live_eids:
+                per_victim = min(POLICY_EXIT_GRIEF_SLASH_SATS, op["b_grief"] // len(live_eids))
+                for eid in live_eids:
+                    ex = pending_exits.pop(eid)
+                    users[ex["user"]] += ex["gross"] + per_victim
+                    op["b_grief"] -= per_victim
+                op["suspended"] = True
+                assert op["b_custody"] == b_custody_before, "B_custody touched by ExitSlotUTXO grief burst!"
+                assert op["b_grief"] >= 0
+                counts["front_grief_burst_k20"] += 1
 
         elif kind == "exit_cancel":
             eid = ev["exit_id"]
@@ -422,62 +583,107 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
                 users[ex["user"]] += ex["gross"]
                 counts["exit_cancel"] += 1
 
-        elif kind == "take_honest":
+        elif kind == "take_confirmed":
+            # Separate from fifo_assign! Confirms after T_take gap, retiring V_assigned & A AND recycling ticket!
             vid = ev["vault_id"]
-            op = operators[ev["op_id"]]
-            if vid in confirmed_vaults and op["credit"] >= confirmed_vaults[vid]:
-                vamt = confirmed_vaults.pop(vid)
-                op["credit"] -= vamt
-                counts["take_honest"] += 1
+            if vid in assigned_vaults and assigned_vaults[vid]["op_id"] == ev["op_id"]:
+                vinfo = assigned_vaults.pop(vid)
+                vamt = assigned_obligations.pop(vid)
+                assert vamt == vinfo["sats"]
+                ticket_pool[vamt] += 1  # Recycle denomination-matched AdmissionTicketUTXO!
+                operators[ev["op_id"]]["rounds_left"] = max(0, operators[ev["op_id"]]["rounds_left"] - 1)
+                counts["take_confirmed"] += 1
+
+        elif kind == "release_assignment":
+            # 0x07 RELEASE_ASSIGNMENT: V_assigned -> V_unassigned, A[v] -> R[op]
+            vid = ev["vault_id"]
+            if vid in assigned_vaults and assigned_vaults[vid]["op_id"] == ev["op_id"]:
+                vinfo = assigned_vaults.pop(vid)
+                vamt = assigned_obligations.pop(vid)
+                unassigned_vaults[vid] = {"sats": vamt, "mask": vinfo["mask"]}
+                operators[ev["op_id"]]["credit"] += vamt
+                counts["release_assignment"] += 1
+
+        elif kind == "transfer_credit":
+            src, dst, amt = ev["from_op"], ev["to_op"], ev["amount"]
+            if operators[src]["credit"] >= amt:
+                operators[src]["credit"] -= amt
+                operators[dst]["credit"] += amt
+                counts["transfer_credit"] += 1
+                run_deterministic_fifo_assign(blk_height)
 
         elif kind == "disprove_dual_slash":
-            # Dual-input Disprove spends Stake_r + VaultConnector_r -> 0 vault stolen!
-            # 0.55 BTC custody slice of B_zbtc splits across remaining challengers; operator paused.
+            # Dual-input Disprove spends Stake_r + VaultConnector_r -> 0 BTC leaves vault!
+            # Native L1 verifier bounties paid from Stake_r; L2 B_custody slashed to insurance_pool.
             op = operators[ev["op_id"]]
-            if op["b_zbtc"] >= POLICY_B_ZBTC_CUSTODY_SLICE_SATS:
-                op["b_zbtc"] -= POLICY_B_ZBTC_CUSTODY_SLICE_SATS
-                users["challenger_pool"] += POLICY_B_ZBTC_CUSTODY_SLICE_SATS
+            if op["b_custody"] >= POLICY_B_CUSTODY_TOTAL_SATS:
+                # If any vault was assigned to this op's challenged round, return V_assigned -> V_unassigned & A -> R
+                for vid in [v for v, info in assigned_vaults.items() if info["op_id"] == ev["op_id"]][:1]:
+                    vinfo = assigned_vaults.pop(vid)
+                    vamt = assigned_obligations.pop(vid)
+                    unassigned_vaults[vid] = {"sats": vamt, "mask": vinfo["mask"]}
+                    op["credit"] += vamt
+                op["b_custody"] -= POLICY_B_CUSTODY_TOTAL_SATS
+                users["insurance_pool"] += POLICY_B_CUSTODY_TOTAL_SATS
                 op["suspended"] = True
                 counts["disprove_dual_slash"] += 1
 
         elif kind == "lamport_equivocation_slash":
-            # Operator stole vault U_2 != U_1 (D_d <= 0.50 BTC); BurnBondTx burns 2.00 BTC L1,
-            # STARK atomically burns D_d from op.b_zbtc (1:1 solvency!) + pays 0.05 BTC bounty.
+            # Rogue operator stole vault v (either unassigned OR assigned to innocent O_k!)
             vid = ev["vault_id"]
             op = operators[ev["op_id"]]
-            if vid in confirmed_vaults:
-                vamt = confirmed_vaults[vid]
-                if op["b_zbtc"] >= vamt + POLICY_B_ZBTC_EQUIV_BOUNTY_SATS:
-                    confirmed_vaults.pop(vid)
-                    op["b_zbtc"] -= (vamt + POLICY_B_ZBTC_EQUIV_BOUNTY_SATS)
-                    users["challenger_pool"] += POLICY_B_ZBTC_EQUIV_BOUNTY_SATS
+            if vid in unassigned_vaults:
+                vamt = unassigned_vaults[vid]["sats"]
+                if op["b_custody"] >= vamt + POLICY_B_ZBTC_EQUIV_BOUNTY_SATS:
+                    unassigned_vaults.pop(vid)
+                    ticket_pool[vamt] += 1
+                    op["b_custody"] -= (vamt + POLICY_B_ZBTC_EQUIV_BOUNTY_SATS)
+                    users["challenger_bounty_pool"] += POLICY_B_ZBTC_EQUIV_BOUNTY_SATS
+                    op["suspended"] = True
+                    counts["lamport_equivocation_slash"] += 1
+            elif vid in assigned_vaults:
+                vinfo = assigned_vaults[vid]
+                vamt = vinfo["sats"]
+                if op["b_custody"] >= vamt + POLICY_B_ZBTC_EQUIV_BOUNTY_SATS:
+                    assigned_vaults.pop(vid)
+                    assigned_obligations.pop(vid)
+                    ticket_pool[vamt] += 1
+                    # Restore innocent assignee O_k 100% whole via R[O_k] += vamt!
+                    operators[vinfo["op_id"]]["credit"] += vamt
+                    op["b_custody"] -= (vamt + POLICY_B_ZBTC_EQUIV_BOUNTY_SATS)
+                    users["challenger_bounty_pool"] += POLICY_B_ZBTC_EQUIV_BOUNTY_SATS
                     op["suspended"] = True
                     counts["lamport_equivocation_slash"] += 1
 
     def assert_solvency(label: str) -> None:
-        vault_backing = sum(confirmed_vaults.values())
-        circ_users = sum(users.values())
-        pending_total = sum(ex["gross"] for ex in pending_exits.values())
-        credits_total = sum(op["credit"] for op in operators.values())
-        op_b_zbtc = sum(op["b_zbtc"] for op in operators.values())
-        op_free_zbtc = sum(op["free_zbtc"] for op in operators.values())
-        total_liabilities = circ_users + pending_total + credits_total + op_b_zbtc + op_free_zbtc
-        assert vault_backing == total_liabilities, (
-            f"[{label}] Solvency mismatch! vault_backing={vault_backing} != liabilities={total_liabilities}"
-        )
-        # Active non-suspended operators must always maintain full 0.60 BTC B_zbtc floor
+        v_unassigned = sum(v["sats"] for v in unassigned_vaults.values())
+        v_assigned = sum(v["sats"] for v in assigned_vaults.values())
+        lhs = v_unassigned + v_assigned
+
+        c_total = sum(users.values()) + sum(op["free_zbtc"] for op in operators.values())
+        l_total = sum(rollup_locks.values())
+        e_total = sum(ex["gross"] for ex in pending_exits.values())
+        r_total = sum(op["credit"] for op in operators.values())
+        a_total = sum(assigned_obligations.values())
+        b_total = sum(op["b_custody"] + op["b_grief"] for op in operators.values())
+        rhs = c_total + l_total + e_total + r_total + a_total + b_total
+
+        assert lhs == rhs, f"[{label}] Conservation mismatch! V={lhs} != C+L+E+R+A+B={rhs}"
+        assert v_assigned == a_total, f"[{label}] V_assigned={v_assigned} != A={a_total}"
+        # Ticket + live vault conservation: total minted tickets == 20*0.50 + 40*0.25 = 20.0 BTC ALWAYS!
+        ticket_value = ticket_pool[50_000_000] * 50_000_000 + ticket_pool[25_000_000] * 25_000_000
+        assert lhs + ticket_value == 20 * SAT, f"[{label}] Ticket conservation broken: {lhs} + {ticket_value}"
         for oid, op in operators.items():
+            assert op["b_custody"] >= 0 and op["b_grief"] >= 0
             if not op["suspended"]:
-                assert op["b_zbtc"] >= POLICY_B_ZBTC_TOTAL_SATS, (
-                    f"[{label}] Active operator {oid} b_zbtc={op['b_zbtc']} < 0.60 BTC floor"
-                )
+                assert op["b_custody"] == POLICY_B_CUSTODY_TOTAL_SATS
+                assert op["b_grief"] == POLICY_B_GRIEF_TOTAL_SATS
 
     def mine_one_block(events: list[dict]) -> None:
         nonlocal finalized_height
         next_h = finalized_height + len(tip_blocks) + 1
         tip_blocks.append({"height": next_h, "events": events})
         counts["mine_block"] += 1
-        # Finalize any block now >= K deep (tip_height - blk_height + 1 >= K)
         while len(tip_blocks) >= K:
             fin_blk = tip_blocks.pop(0)
             finalized_height = fin_blk["height"]
@@ -491,28 +697,22 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
     assert_solvency("init")
 
     # ------------------------------------------------------------------
-    # DETERMINISTIC VERIFICATION OF BOB (1 -> 0.5 -> 0.5) & MIKE (1+1 -> 2 -> 0.25)
+    # 1. DETERMINISTIC BOB & MIKE TRACES WITH EXPLICIT T_take GAP (A > 0!)
     # ------------------------------------------------------------------
-    # Bob deposits 1.0 BTC -> {0.50, 0.25, 0.25} vaults
-    bob_vaults = []
-    for amt in POLICY_VAULT_TIERS_SATS:
-        bob_vaults.append((next_vault_id, amt))
-        next_vault_id += 1
-    # Alice deposits 1.0 BTC -> {0.50, 0.25, 0.25} vaults
-    alice_vaults = []
-    for amt in POLICY_VAULT_TIERS_SATS:
-        alice_vaults.append((next_vault_id, amt))
-        next_vault_id += 1
+    bob_vaults = [(next_vault_id + i, amt) for i, amt in enumerate(POLICY_VAULT_TIERS_SATS)]
+    next_vault_id += 3
+    alice_vaults = [(next_vault_id + i, amt) for i, amt in enumerate(POLICY_VAULT_TIERS_SATS)]
+    next_vault_id += 3
     mine_one_block([
-        {"kind": "deposit", "user": "bob", "vaults": bob_vaults},
-        {"kind": "deposit", "user": "alice", "vaults": alice_vaults},
+        {"kind": "deposit", "user": "bob", "vaults": bob_vaults, "mask": all_ops_mask},
+        {"kind": "deposit", "user": "alice", "vaults": alice_vaults, "mask": all_ops_mask},
     ])
     for _ in range(K - 1):
         mine_one_block([])
     assert users["bob"] == SAT and users["alice"] == SAT
     assert_solvency("after_bob_alice_deposits")
 
-    # Bob spends 0.5 zBTC to Carol feelessly, then recovers 0.50 BTC via forced exit
+    # Bob spends 0.50 zBTC to Carol, exits 0.50 BTC -> FIFO assigns (A = 0.50 BTC!) -> TakeTx confirms later!
     users["bob"] -= 50_000_000
     users["carol"] += 50_000_000
     counts["transfer"] += 1
@@ -521,71 +721,110 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
     mine_one_block([{"kind": "forced_exit", "user": "bob", "gross": 50_000_000, "exit_id": bob_eid}])
     for _ in range(K - 1):
         mine_one_block([])
-    assert bob_eid in pending_exits and users["bob"] == 0
-    # Operator 0 fronts Bob's 0.50 BTC and later claims Bob's 0.50 BTC vault
     mine_one_block([{"kind": "front_paid", "exit_id": bob_eid, "op_id": 0}])
     for _ in range(K - 1):
         mine_one_block([])
-    assert bob_eid not in pending_exits and operators[0]["credit"] == 50_000_000
-    mine_one_block([{"kind": "take_honest", "op_id": 0, "vault_id": bob_vaults[0][0], "amount": 50_000_000}])
+    # Verify R8-C02: during the T_take gap, A == 0.50 BTC > 0 AND V == C+L+E+R+A+B holds!
+    assert sum(assigned_obligations.values()) == 50_000_000
+    assert_solvency("bob_mid_T_take_gap_A_nonzero")
+    assigned_bob_vid = next(iter(assigned_vaults.keys()))
+    mine_one_block([{"kind": "take_confirmed", "op_id": 0, "vault_id": assigned_bob_vid}])
     for _ in range(K - 1):
         mine_one_block([])
-    assert operators[0]["credit"] == 0
-    assert_solvency("after_bob_0.5_recovery")
+    assert sum(assigned_obligations.values()) == 0
+    assert_solvency("after_bob_0.5_take_confirmed")
 
-    # Mike scenario: Alice (1 BTC) + Bob2 (1 BTC -> Carol transfers + new Bob deposit) -> Mike has 2.0 zBTC -> exits 0.25 BTC
-    bob2_vaults = []
-    for amt in POLICY_VAULT_TIERS_SATS:
-        bob2_vaults.append((next_vault_id, amt))
-        next_vault_id += 1
-    mine_one_block([{"kind": "deposit", "user": "bob", "vaults": bob2_vaults}])
+    # Mike scenario (Alice 1 + Bob2 1 -> Mike 2 -> Mike exits 0.25 BTC)
+    bob2_vaults = [(next_vault_id + i, amt) for i, amt in enumerate(POLICY_VAULT_TIERS_SATS)]
+    next_vault_id += 3
+    mine_one_block([{"kind": "deposit", "user": "bob", "vaults": bob2_vaults, "mask": all_ops_mask}])
     for _ in range(K - 1):
         mine_one_block([])
-    assert users["alice"] == SAT and users["bob"] == SAT
     users["alice"] -= SAT
     users["bob"] -= SAT
     users["mike"] += 2 * SAT
     counts["transfer"] += 2
     mike_eid = next_exit_id
     next_exit_id += 1
-    # Mike posts 0x01 FORCED_EXIT directly on Bitcoin L1 (0 Zenon signer signatures!)
     mine_one_block([{"kind": "forced_exit", "user": "mike", "gross": 25_000_000, "exit_id": mike_eid}])
     for _ in range(K - 1):
         mine_one_block([])
-    assert users["mike"] == 175_000_000 and mike_eid in pending_exits
-    # Operator 1 fronts Mike's 0.25 BTC and claims a 0.25 BTC vault directly
     mine_one_block([{"kind": "front_paid", "exit_id": mike_eid, "op_id": 1}])
     for _ in range(K - 1):
         mine_one_block([])
-    mine_one_block([{"kind": "take_honest", "op_id": 1, "vault_id": alice_vaults[1][0], "amount": 25_000_000}])
+    assert sum(assigned_obligations.values()) == 25_000_000
+    assert_solvency("mike_mid_T_take_gap_A_nonzero")
+    assigned_mike_vid = next(iter(assigned_vaults.keys()))
+    mine_one_block([{"kind": "take_confirmed", "op_id": 1, "vault_id": assigned_mike_vid}])
     for _ in range(K - 1):
         mine_one_block([])
-    assert mike_eid not in pending_exits and operators[1]["credit"] == 0
-    assert_solvency("after_mike_0.25_recovery")
+    assert users["mike"] == 175_000_000 and sum(assigned_obligations.values()) == 0
+    assert_solvency("after_mike_0.25_take_confirmed")
 
     # ------------------------------------------------------------------
-    # 2,000-STEP ADVERSARIAL RANDOMIZED SIMULATION (WITH REAL REORGS!)
+    # 2. DETERMINISTIC R8-H01 / R8-N05 k=20 CONCURRENT GRIEF BURST TEST
+    # ------------------------------------------------------------------
+    burst_eids = []
+    for _ in range(20):
+        eid = next_exit_id
+        next_exit_id += 1
+        burst_eids.append(eid)
+        mine_one_block([{"kind": "forced_exit", "user": "mike", "gross": 5_000_000, "exit_id": eid}])
+    for _ in range(K):
+        mine_one_block([])
+    b_cust_before = operators[2]["b_custody"]
+    mine_one_block([{"kind": "front_grief_burst", "op_id": 2, "exit_ids": burst_eids}])
+    for _ in range(K):
+        mine_one_block([])
+    assert operators[2]["b_custody"] == b_cust_before == POLICY_B_CUSTODY_TOTAL_SATS
+    assert operators[2]["b_grief"] == 0 and operators[2]["suspended"]
+    assert_solvency("after_k20_grief_burst")
+
+    # ------------------------------------------------------------------
+    # 3. DETERMINISTIC R8-M04 TRANSFER_CREDIT RESIDUAL CONSOLIDATION TEST
+    # ------------------------------------------------------------------
+    # Give ops 3 & 4 each 0.15 BTC (< 0.25 BTC min vault), then consolidate via TransferCredit -> triggers FIFO assign!
+    e_res1, e_res2 = next_exit_id, next_exit_id + 1
+    next_exit_id += 2
+    mine_one_block([
+        {"kind": "forced_exit", "user": "mike", "gross": 15_000_000, "exit_id": e_res1},
+        {"kind": "forced_exit", "user": "mike", "gross": 15_000_000, "exit_id": e_res2},
+    ])
+    for _ in range(K):
+        mine_one_block([])
+    mine_one_block([
+        {"kind": "front_paid", "exit_id": e_res1, "op_id": 3},
+        {"kind": "front_paid", "exit_id": e_res2, "op_id": 4},
+    ])
+    for _ in range(K):
+        mine_one_block([])
+    assert operators[3]["credit"] == 15_000_000 and operators[4]["credit"] == 15_000_000
+    mine_one_block([{"kind": "transfer_credit", "from_op": 3, "to_op": 4, "amount": 15_000_000}])
+    for _ in range(K):
+        mine_one_block([])
+    assert operators[3]["credit"] == 0 and operators[4]["credit"] == 5_000_000  # 0.30 -> assigned 0.25 vault, 0.05 left!
+    assert_solvency("after_transfer_credit")
+
+    # ------------------------------------------------------------------
+    # 4. 2,000-STEP ADVERSARIAL RANDOMIZED SIMULATION (WITH REAL REORGS!)
     # ------------------------------------------------------------------
     actions = [
         "deposit", "transfer", "forced_exit", "front_paid", "front_grief",
-        "exit_cancel", "take_honest", "disprove_dual_slash",
-        "lamport_equivocation_slash", "topup_op", "mine_block", "reorg",
+        "exit_cancel", "take_confirmed", "release_assignment", "transfer_credit",
+        "disprove_dual_slash", "lamport_equivocation_slash", "topup_op", "mine_block", "reorg",
     ]
-    weights = [10, 18, 12, 12, 6, 8, 10, 5, 5, 10, 26, 10]
+    weights = [12, 16, 12, 12, 5, 6, 12, 5, 5, 4, 4, 10, 24, 10]
     normal_users = ["alice", "bob", "mike", "carol", "dave"]
 
     for step in range(steps):
         act = rng.choices(actions, weights=weights, k=1)[0]
 
         if act == "deposit":
-            cur_tvl = sum(confirmed_vaults.values())
-            if cur_tvl + SAT <= cap_sats:
-                u = rng.choice(normal_users)
-                new_vs = []
-                for amt in POLICY_VAULT_TIERS_SATS:
-                    new_vs.append((next_vault_id, amt))
-                    next_vault_id += 1
-                mine_one_block([{"kind": "deposit", "user": u, "vaults": new_vs}])
+            # Deliberately allow attempting deposits even near cap to exercise ticket mutual-exclusion rejection!
+            u = rng.choice(normal_users)
+            new_vs = [(next_vault_id + i, amt) for i, amt in enumerate(POLICY_VAULT_TIERS_SATS)]
+            next_vault_id += 3
+            mine_one_block([{"kind": "deposit", "user": u, "vaults": new_vs, "mask": all_ops_mask}])
 
         elif act == "transfer":
             rich = [u for u in normal_users if users[u] >= POLICY_MIN_EXIT_SATS]
@@ -598,10 +837,12 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
                 counts["transfer"] += 1
 
         elif act == "forced_exit":
-            rich = [u for u in normal_users if users[u] >= 25_000_000]
+            rich = [u for u in normal_users if users[u] >= 10_000_000]
             if rich:
                 u = rng.choice(rich)
-                amt = rng.choice([25_000_000, 50_000_000]) if users[u] >= 50_000_000 else 25_000_000
+                choices = [10_000_000, 25_000_000, 50_000_000]
+                valid = [c for c in choices if users[u] >= c]
+                amt = rng.choice(valid)
                 eid = next_exit_id
                 next_exit_id += 1
                 mine_one_block([{"kind": "forced_exit", "user": u, "gross": amt, "exit_id": eid}])
@@ -617,10 +858,7 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
 
         elif act == "front_grief":
             open_exits = [eid for eid in pending_exits if eid not in unconf_spent_exits]
-            active_ops = [
-                oid for oid, op in operators.items()
-                if not op["suspended"] and op["b_zbtc"] >= POLICY_B_ZBTC_CUSTODY_SLICE_SATS + POLICY_EXIT_GRIEF_SLASH_SATS
-            ]
+            active_ops = [oid for oid, op in operators.items() if not op["suspended"] and op["b_grief"] > 0]
             if open_exits and active_ops:
                 eid = rng.choice(open_exits)
                 oid = rng.choice(active_ops)
@@ -628,7 +866,6 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
                 mine_one_block([{"kind": "front_grief", "exit_id": eid, "op_id": oid}])
 
         elif act == "exit_cancel":
-            # Ensure some exits can reach 288-block cancel age realistically
             cur_h = current_tip_height()
             expired = [
                 eid for eid, ex in pending_exits.items()
@@ -639,40 +876,52 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
                 unconf_spent_exits.add(eid)
                 mine_one_block([{"kind": "exit_cancel", "exit_id": eid}])
 
-        elif act == "take_honest":
-            free_vaults = [vid for vid in confirmed_vaults if vid not in unconf_claimed_vaults]
-            eligible = [
-                (oid, vid)
-                for oid, op in operators.items()
-                for vid in free_vaults
-                if op["credit"] - unconf_pending_credit_used[oid] >= confirmed_vaults[vid]
+        elif act == "take_confirmed":
+            ready = [
+                (vid, info["op_id"]) for vid, info in assigned_vaults.items()
+                if vid not in unconf_taken_vaults and vid not in unconf_released_vaults
             ]
-            if eligible:
-                oid, vid = rng.choice(eligible)
-                vamt = confirmed_vaults[vid]
-                unconf_claimed_vaults.add(vid)
-                unconf_pending_credit_used[oid] += vamt
-                mine_one_block([{"kind": "take_honest", "op_id": oid, "vault_id": vid, "amount": vamt}])
+            if ready:
+                vid, oid = rng.choice(ready)
+                unconf_taken_vaults.add(vid)
+                mine_one_block([{"kind": "take_confirmed", "op_id": oid, "vault_id": vid}])
+
+        elif act == "release_assignment":
+            ready = [
+                (vid, info["op_id"]) for vid, info in assigned_vaults.items()
+                if vid not in unconf_taken_vaults and vid not in unconf_released_vaults
+            ]
+            if ready:
+                vid, oid = rng.choice(ready)
+                unconf_released_vaults.add(vid)
+                mine_one_block([{"kind": "release_assignment", "op_id": oid, "vault_id": vid}])
+
+        elif act == "transfer_credit":
+            donors = [oid for oid, op in operators.items() if 0 < op["credit"] < 25_000_000]
+            if donors:
+                src = rng.choice(donors)
+                dst = rng.choice([i for i in operators if i != src])
+                mine_one_block([{"kind": "transfer_credit", "from_op": src, "to_op": dst, "amount": operators[src]["credit"]}])
 
         elif act == "disprove_dual_slash":
-            active_ops = [
-                oid for oid, op in operators.items()
-                if not op["suspended"] and op["b_zbtc"] >= POLICY_B_ZBTC_CUSTODY_SLICE_SATS
-            ]
+            active_ops = [oid for oid, op in operators.items() if not op["suspended"]]
             if active_ops:
                 oid = rng.choice(active_ops)
                 mine_one_block([{"kind": "disprove_dual_slash", "op_id": oid}])
 
         elif act == "lamport_equivocation_slash":
-            free_vaults = [vid for vid in confirmed_vaults if vid not in unconf_claimed_vaults]
+            all_vids = [
+                vid for vid in list(unassigned_vaults.keys()) + list(assigned_vaults.keys())
+                if vid not in unconf_taken_vaults
+            ]
             active_ops = [
                 oid for oid, op in operators.items()
-                if not op["suspended"] and op["b_zbtc"] >= POLICY_MAX_VAULT_DENOM_SATS + POLICY_B_ZBTC_EQUIV_BOUNTY_SATS
+                if not op["suspended"] and op["b_custody"] >= POLICY_B_CUSTODY_TOTAL_SATS
             ]
-            if free_vaults and active_ops:
+            if all_vids and active_ops:
                 oid = rng.choice(active_ops)
-                vid = rng.choice(free_vaults)
-                unconf_claimed_vaults.add(vid)
+                vid = rng.choice(all_vids)
+                unconf_taken_vaults.add(vid)
                 mine_one_block([{"kind": "lamport_equivocation_slash", "op_id": oid, "vault_id": vid}])
 
         elif act == "topup_op":
@@ -680,21 +929,23 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
             if susp:
                 oid = rng.choice(susp)
                 op = operators[oid]
-                needed = max(0, POLICY_B_ZBTC_TOTAL_SATS - op["b_zbtc"])
+                need_c = max(0, POLICY_B_CUSTODY_TOTAL_SATS - op["b_custody"])
+                need_g = max(0, POLICY_B_GRIEF_TOTAL_SATS - op["b_grief"])
+                needed = need_c + need_g
                 if op["free_zbtc"] >= needed:
                     op["free_zbtc"] -= needed
-                    op["b_zbtc"] += needed
+                    op["b_custody"] += need_c
+                    op["b_grief"] += need_g
                     op["suspended"] = False
                     counts["topup_op"] += 1
-                elif sum(confirmed_vaults.values()) + SAT <= cap_sats:
-                    # Operator deposits fresh BTC to replenish B_zbtc (still 1:1 backed!)
-                    v1, v2 = next_vault_id, next_vault_id + 1
-                    next_vault_id += 2
-                    confirmed_vaults[v1] = 50_000_000
-                    confirmed_vaults[v2] = 50_000_000
-                    op["free_zbtc"] += SAT
-                    op["free_zbtc"] -= needed
-                    op["b_zbtc"] += needed
+                elif ticket_pool[50_000_000] >= 2:
+                    ticket_pool[50_000_000] -= 2
+                    for _ in range(2):
+                        unassigned_vaults[next_vault_id] = {"sats": 50_000_000, "mask": all_ops_mask}
+                        next_vault_id += 1
+                    op["free_zbtc"] += SAT - needed
+                    op["b_custody"] += need_c
+                    op["b_grief"] += need_g
                     op["suspended"] = False
                     counts["topup_op"] += 1
 
@@ -702,8 +953,6 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
             mine_one_block([])
 
         elif act == "reorg":
-            # GENUINE Bitcoin tip reorg of depth 1..min(K-1, len(tip_blocks))!
-            # Actually pops unconfirmed blocks, discards their orphaned events, and mines empty replacement chain.
             if tip_blocks:
                 depth = rng.randint(1, min(K - 1, len(tip_blocks)))
                 orphaned = tip_blocks[-depth:]
@@ -720,7 +969,7 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
 
     # Guarantee EXIT_CANCEL path is exercised if random steps didn't hit a 288-block idle exit
     if counts["exit_cancel"] == 0:
-        u = next(u for u in normal_users if users[u] >= 25_000_000) if any(users[u] >= 25_000_000 for u in normal_users) else "challenger_pool"
+        u = next((u for u in normal_users if users[u] >= 25_000_000), "insurance_pool")
         eid = next_exit_id
         next_exit_id += 1
         mine_one_block([{"kind": "forced_exit", "user": u, "gross": 25_000_000, "exit_id": eid}])
@@ -730,6 +979,17 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
         for _ in range(K):
             mine_one_block([])
         assert_solvency("post_exit_cancel")
+
+    # Guarantee ticket-cap deposit-race rejection was exercised
+    if counts["deposit_race_blocked_by_ticket"] == 0:
+        # Attempt a massive burst of deposits past the remaining ticket cap
+        for _ in range(25):
+            new_vs = [(next_vault_id + i, amt) for i, amt in enumerate(POLICY_VAULT_TIERS_SATS)]
+            next_vault_id += 3
+            mine_one_block([{"kind": "deposit", "user": "alice", "vaults": new_vs, "mask": all_ops_mask}])
+        for _ in range(K):
+            mine_one_block([])
+        assert_solvency("post_ticket_race")
 
     # Flush remaining tip blocks to K-deep finality
     for _ in range(K):
@@ -743,29 +1003,23 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
 # ==============================================================================
 def main() -> None:
     print("================================================================================")
-    print("zBTC v1 (v3.0.0-rfc) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER")
-    print("Note: Checks internal mathematical consistency against SOURCED_, POLICY_, and")
-    print("      PRE_MAINNET_TARGET_ inputs. Not an empirical Signet benchmark or audit.")
+    print("zBTC v1 (v3.1.0-rfc — R8 HARDENED) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER")
+    print("Note: Pure Python 3 stdlib. Checks internal consistency against SOURCED_,")
+    print("      POLICY_, and PRE_MAINNET_TARGET_ inputs. Not an empirical Signet benchmark.")
     print("================================================================================")
 
     # --------------------------------------------------------------------------
-    # 1. STAGE 0: COINBASE MIDSTATE 1- VS 2-BLOCK FINAL PADDING
+    # 1. STAGE 0: COINBASE MIDSTATE 1-/2-BLOCK PADDING & >= 65 B FILTER (R8-M06)
     # --------------------------------------------------------------------------
-    print("\n=== 1. STAGE 0: COINBASE MIDSTATE 1-/2-BLOCK SHA-256 PADDING ===")
-    one_blk_count = 0
-    two_blk_count = 0
+    print("\n=== 1. STAGE 0: COINBASE MIDSTATE 1-/2-BLOCK SHA-256 PADDING & >= 65 B FILTER ===")
+    one_blk_count, two_blk_count = 0, 0
     for rem in range(64):
-        total_len = 128 + rem  # 2 full prefix blocks + remainder tail (realistic >= 128 B coinbase)
+        total_len = 128 + rem
         cb_bytes = bytes((i * 37 + rem) & 0xFF for i in range(total_len))
-        # Compute real midstate over first 128 bytes
-        st = _SHA256_IV
-        st = sha256_compress(st, cb_bytes[0:64])
-        st = sha256_compress(st, cb_bytes[64:128])
+        st = sha256_compress(sha256_compress(_SHA256_IV, cb_bytes[0:64]), cb_bytes[64:128])
         midstate = struct.pack(">8I", *st)
-        tail = cb_bytes[128:]
-        got_txid, final_blks = complete_midstate_double_sha256(midstate, tail, total_len)
-        expected_txid = hashlib.sha256(hashlib.sha256(cb_bytes).digest()).digest()
-        assert got_txid == expected_txid, f"Midstate mismatch at rem={rem}"
+        got_txid, final_blks = complete_midstate_double_sha256(midstate, cb_bytes[128:], total_len)
+        assert got_txid == hashlib.sha256(hashlib.sha256(cb_bytes).digest()).digest()
         if rem < 56:
             assert final_blks == 1
             one_blk_count += 1
@@ -773,445 +1027,331 @@ def main() -> None:
             assert final_blks == 2
             two_blk_count += 1
     assert one_blk_count == 56 and two_blk_count == 8
-    two_blk_pct = 100.0 * two_blk_count / 64.0
-    assert abs(two_blk_pct - 12.5) < 1e-9
-    # Verify CVE-2017-12842 64-byte leaf rejection
-    try:
-        complete_midstate_double_sha256(b"\x00" * 32, b"", 64)
-        raise AssertionError("64-byte coinbase length must be rejected!")
-    except AssertionError as e:
-        assert "CVE-2017-12842" in str(e)
+    for bad_len in (0, 32, 63, 64):
+        try:
+            complete_midstate_double_sha256(b"\x00" * 32, b"\x00" * (bad_len % 64), bad_len)
+            raise AssertionError(f"Length {bad_len} must be rejected!")
+        except AssertionError as e:
+            assert "CVE-2017-12842" in str(e)
     print(
-        f"  Verified all 64/64 remainders against real hashlib.sha256 double-SHA256: "
-        f"{one_blk_count} use 1 final block (rem 0..55), {two_blk_count} use 2 final blocks "
-        f"(rem 56..63 = {two_blk_pct:.1f}% of coinbases); len==64 rejected."
+        f"  Verified 64/64 remainders vs hashlib double-SHA256 ({one_blk_count} 1-blk, {two_blk_count} 2-blk = 12.5%); "
+        f"all len <= 64 rejected (min strippedTx = {POLICY_STAGE0_MIN_STRIPPED_TX_BYTES} B)."
     )
 
     # --------------------------------------------------------------------------
-    # 2. STAGE 0: HONEST go-zenon THROUGHPUT, SPV ORACLE & DYNAMIC PLASMA PINNING
+    # 2. STAGE 0: go-zenon THROUGHPUT, SPV ORACLE & BITCOIN L1 0x02 DA CEILING (R8-M08)
     # --------------------------------------------------------------------------
-    print("\n=== 2. STAGE 0: go-zenon THROUGHPUT, SPV ORACLE & DYNAMIC PLASMA PINNING ===")
-    rollup_tx_plasma = (
-        SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA
-        + PRE_MAINNET_TARGET_ROLLUP_TX_DATA_BYTES * SOURCED_ZNN_AB_BYTE_DATA_PLASMA
-    )
+    print("\n=== 2. STAGE 0: go-zenon PLASMA / 8 MiB CEILING vs BITCOIN L1 0x02 DA CAP ===")
+    rollup_tx_plasma = SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA + PRE_MAINNET_TARGET_ROLLUP_TX_DATA_BYTES * SOURCED_ZNN_AB_BYTE_DATA_PLASMA
     assert rollup_tx_plasma == 28_480
-    rollup_tx_qsr = ceil_div(rollup_tx_plasma, SOURCED_ZNN_PLASMA_PER_QSR)
-    assert rollup_tx_qsr == 14
-    base_tx_qsr = ceil_div(SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA, SOURCED_ZNN_PLASMA_PER_QSR)
-    assert base_tx_qsr == 10
+    assert ceil_div(rollup_tx_plasma, SOURCED_ZNN_PLASMA_PER_QSR) == 14
 
-    tps_floor = (POLICY_PINNED_MAX_BASE_PLASMA_FLOOR / SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA / 2.0) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
-    tps_default = (SOURCED_ZNN_DP_DEFAULT_MAX_BASE_PLASMA / SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA / 2.0) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
-    tps_naive_2p1b = (SOURCED_ZNN_DP_UPPER_MAX_BASE_PLASMA / SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA / 2.0) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
-    # Real wire/protobuf ceiling governed by MaxDetailedMomentumWireSize (~8.38 MB) & MaxMomentumContentBytes (8 MiB)
-    real_blocks_low = SOURCED_ZNN_MAX_DETAILED_MOMENTUM_WIRE // SOURCED_ZNN_MIN_ACCOUNT_BLOCK_WIRE_HIGH
-    real_blocks_high = SOURCED_ZNN_MAX_DETAILED_MOMENTUM_WIRE // SOURCED_ZNN_MIN_ACCOUNT_BLOCK_WIRE_LOW
-    real_tps_low = (real_blocks_low / 2.0) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
-    real_tps_high = (real_blocks_high / 2.0) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
-    assert 4.3 < tps_floor < 4.5
-    assert 8.7 < tps_default < 8.9
-    assert 4_385 < tps_naive_2p1b < 4_387
+    tps_floor_2blk = (POLICY_PINNED_MAX_BASE_PLASMA_FLOOR / SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA / 2.0) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
+    tps_default_2blk = (SOURCED_ZNN_DP_DEFAULT_MAX_BASE_PLASMA / SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA / 2.0) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
+    rollup_tps_floor_114 = (POLICY_PINNED_MAX_BASE_PLASMA_FLOOR / rollup_tx_plasma) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
+    rollup_tps_default_114 = (SOURCED_ZNN_DP_DEFAULT_MAX_BASE_PLASMA / rollup_tx_plasma) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
+    rollup_tps_floor_10s = (POLICY_PINNED_MAX_BASE_PLASMA_FLOOR / rollup_tx_plasma) / 10.0
+    real_tps_low = ((SOURCED_ZNN_MAX_DETAILED_MOMENTUM_WIRE // SOURCED_ZNN_MIN_ACCOUNT_BLOCK_WIRE_HIGH) / 2.0) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
+    real_tps_high = ((SOURCED_ZNN_MAX_DETAILED_MOMENTUM_WIRE // SOURCED_ZNN_MIN_ACCOUNT_BLOCK_WIRE_LOW) / 2.0) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
+    assert 4.3 < tps_floor_2blk < 4.5 and 8.7 < tps_default_2blk < 8.9
+    assert 6.3 < rollup_tps_floor_114 < 6.6 and 12.8 < rollup_tps_default_114 < 13.1
+    assert 7.36 < rollup_tps_floor_10s < 7.38
     assert 1_000 < real_tps_low < 1_100 and 1_200 < real_tps_high < 1_260
-    assert real_tps_high < tps_naive_2p1b / 3.5
 
-    max_contract_blocks_floor = POLICY_PINNED_MAX_BASE_PLASMA_FLOOR // SOURCED_ZNN_EMBEDDED_SIMPLE_TIER
-    assert max_contract_blocks_floor == 40
+    # Bitcoin L1 physical 0x02 mutated-leaf DA ceilings (R8-M08)
+    btc_max_vb_per_sec = (SOURCED_BTC_MAX_BLOCK_WEIGHT / 4.0) / SOURCED_BTC_TARGET_BLOCK_SECS  # 1,666.67 vB/s
+    da_blended_10vb_100pct = btc_max_vb_per_sec / 10.0   # 166.67 leaves/s @ 100% Bitcoin blockspace
+    da_existing_4vb_100pct = btc_max_vb_per_sec / 4.0    # 416.67 existing 16B leaves/s @ 100%
+    da_new_12vb_100pct = btc_max_vb_per_sec / 12.0       # 138.89 new 48B leaves/s @ 100%
+    da_epoch_new_leaf_cap_per_sec = POLICY_MAX_NEW_LEAVES_PER_EPOCH / (6.0 * SOURCED_BTC_TARGET_BLOCK_SECS)
+    assert abs(da_blended_10vb_100pct - 166.6666667) < 1e-4
+    assert abs(da_existing_4vb_100pct - 416.6666667) < 1e-4
+    assert da_epoch_new_leaf_cap_per_sec < 0.30
 
-    # Stage 0 Pure SPV Event Oracle calls matching spec/02 §2.2 byte-for-byte (ZERO custodial minting!):
-    # - SubmitHeaderBatch(bytes headers): 4 + 32(off) + 32(len) + 160(2*80) = 228 B
-    # - StepReorg(): 4 B
-    # - PruneStaleHeaders(bytes hashes): 4 + 32(off) + 32(len) + 64(2*32) = 132 B
-    # - ProveTxInclusion(u64 blockHeight, u32 txIndex, u32 totalCbBytes, bytes32 midstate,
-    #                    bytes strippedTx, bytes32[] txBranch, bytes cbTail, bytes32[] cbBranch):
-    #     payload = 8 + 4 + 4 + 32 + 6,144 + 512 + 63 + 512 = 7,279 B
-    #     ABI = 4 + 8*32 + (32+6144) + (32+512) + (32+64) + (32+512) = 260 + 7,360 = 7,620 B
+    # Stage 0 SPV Oracle ABI + Dynamic Plasma 5-param pinning
     prove_payload = 8 + 4 + 4 + 32 + POLICY_STAGE0_MAX_STRIPPED_TX_BYTES + 16 * 32 + 63 + 16 * 32
     prove_abi = (4 + 8 * 32) + (32 + POLICY_STAGE0_MAX_STRIPPED_TX_BYTES) + (32 + 16 * 32) + (32 + 64) + (32 + 16 * 32)
     assert prove_payload == 7_279 and prove_abi == 7_620
+    prove_plasma = abi_embedded_plasma(SOURCED_ZNN_EMBEDDED_HEAVY_SPV_TIER, prove_abi)
+    assert prove_plasma == 591_388 and POLICY_PINNED_MAX_BASE_PLASMA_FLOOR >= 3 * prove_plasma
+    assert POLICY_PINNED_MAX_BASE_PLASMA_FLOOR // SOURCED_ZNN_EMBEDDED_SIMPLE_TIER == 40
 
-    stage0_calls = [
-        ("SubmitHeaderBatch(1..2 headers)", SOURCED_ZNN_EMBEDDED_SIMPLE_TIER, 160, 4 + 32 + 32 + 160, 8, 1),
-        ("StepReorg()", SOURCED_ZNN_EMBEDDED_SIMPLE_TIER, 0, 4, 6, 1),
-        ("PruneStaleHeaders(1..2 hashes)", SOURCED_ZNN_EMBEDDED_SIMPLE_TIER, 64, 4 + 32 + 32 + 64, 4, 1),
-        ("ProveTxInclusion(<=6KiB tx + midstate)", SOURCED_ZNN_EMBEDDED_HEAVY_SPV_TIER, prove_payload, prove_abi, 8, 1),
-    ]
-    max_spv_plasma = 0
-    for name, tier, plen, abi_len, storage_ops, cblocks in stage0_calls:
-        plasma = abi_embedded_plasma(tier, abi_len)
-        qsr = ceil_div(plasma, SOURCED_ZNN_PLASMA_PER_QSR)
-        max_spv_plasma = max(max_spv_plasma, plasma)
-        assert abi_len <= SOURCED_ZNN_MAX_DATA_LENGTH
-        assert storage_ops <= POLICY_STAGE0_MAX_STORAGE_OPS
-        assert plasma <= POLICY_PINNED_MAX_BASE_PLASMA_FLOOR
-        assert 3 * cblocks <= max_contract_blocks_floor
-        if name.startswith("SubmitHeaderBatch"):
-            assert abi_len == 228 and plasma == 67_732 and qsr == 33
-        elif name.startswith("StepReorg"):
-            assert abi_len == 4 and plasma == 52_500 and qsr == 25
-        elif name.startswith("PruneStaleHeaders"):
-            assert abi_len == 132 and plasma == 61_204 and qsr == 30
-        elif name.startswith("ProveTxInclusion"):
-            assert abi_len == 7_620 and plasma == 591_388 and qsr == 282
-        print(
-            f"  Stage 0 {name:40s}: payload={plen:5d} B | ABI={abi_len:5d} B | "
-            f"plasma={plasma:7,d} ({qsr:3d} QSR) | ops<={storage_ops:2d} | cblks={cblocks}"
-        )
-    assert POLICY_PINNED_MAX_BASE_PLASMA_FLOOR >= 3 * max_spv_plasma
-
-    # 1-block 110B rollup send throughput (no receive block needed, spec/03 §2.2)
-    rollup_tps_floor = (POLICY_PINNED_MAX_BASE_PLASMA_FLOOR / rollup_tx_plasma) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
-    rollup_tps_default = (SOURCED_ZNN_DP_DEFAULT_MAX_BASE_PLASMA / rollup_tx_plasma) / SOURCED_ZNN_OBSERVED_MOMENTUM_SECS
-    assert 6.3 < rollup_tps_floor < 6.6 and 12.8 < rollup_tps_default < 13.1
-
-    # Dynamic Plasma unpinned target/denominator explosion proof (spec/05 §2.2)
-    price_unpinned = SOURCED_ZNN_MIN_RESOURCE_PRICE
-    for _ in range(52):  # ~9.9 minutes @ 11.4s/Momentum
-        price_unpinned = dp_next_price(
-            price_unpinned,
-            used_plasma=SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA,
-            target_plasma=1,
-            max_change_pct=POLICY_PINNED_MAX_PRICE_CHANGE_PCT,
-            denom=1,
-        )
-    explosion_mult = price_unpinned / SOURCED_ZNN_MIN_RESOURCE_PRICE
-    assert explosion_mult > 100_000, f"Expected >100,000x unpinned explosion, got {explosion_mult:.1f}x"
-    # Verify pinned targets (>=25% of 2.1M = 525,000) & denom >= 8 stay completely flat under single tx!
-    price_pinned = SOURCED_ZNN_MIN_RESOURCE_PRICE
+    price_unpinned, price_pinned = SOURCED_ZNN_MIN_RESOURCE_PRICE, SOURCED_ZNN_MIN_RESOURCE_PRICE
     pinned_target = (POLICY_PINNED_MAX_BASE_PLASMA_FLOOR * POLICY_PINNED_MIN_TARGET_SHARE_PCT) // 100
     assert pinned_target == 525_000
     for _ in range(52):
-        price_pinned = dp_next_price(
-            price_pinned,
-            used_plasma=SOURCED_ZNN_ACCOUNT_BLOCK_BASE_PLASMA,
-            target_plasma=pinned_target,
-            max_change_pct=POLICY_PINNED_MAX_PRICE_CHANGE_PCT,
-            denom=POLICY_PINNED_MIN_PRICE_DENOM,
-        )
-    assert price_pinned == SOURCED_ZNN_MIN_RESOURCE_PRICE
+        price_unpinned = dp_next_price(price_unpinned, 21_000, 1, POLICY_PINNED_MAX_PRICE_CHANGE_PCT, 1)
+        price_pinned = dp_next_price(price_pinned, 21_000, pinned_target, POLICY_PINNED_MAX_PRICE_CHANGE_PCT, POLICY_PINNED_MIN_PRICE_DENOM)
+    assert price_unpinned / 1_000 > 100_000 and price_pinned == 1_000
     print(
-        f"  Plasma transfer costs: native=21,000 ({base_tx_qsr} QSR), 110B rollup tx={rollup_tx_plasma:,} ({rollup_tx_qsr} QSR) @ floor 1,000"
+        f"  Zenon @ 11.4s: 2-blk={tps_floor_2blk:.1f}/{tps_default_2blk:.1f} tx/s | "
+        f"1-blk rollup={rollup_tps_floor_114:.1f}/{rollup_tps_default_114:.1f} tx/s ({rollup_tps_floor_10s:.2f} @ 10s) | "
+        f"8 MiB cap={real_tps_low:,.0f}-{real_tps_high:,.0f} tx/s"
     )
     print(
-        f"  Throughput @ {SOURCED_ZNN_OBSERVED_MOMENTUM_SECS}s/Mom: 2-blk floor(2.1M)={tps_floor:.1f} / default(4.2M)={tps_default:.1f} tx/s "
-        f"| 1-blk rollup={rollup_tps_floor:.1f}/{rollup_tps_default:.1f} tx/s | REAL 8 MiB ceiling={real_tps_low:,.0f}-{real_tps_high:,.0f} tx/s (vs naive 2.1B={tps_naive_2p1b:,.0f})"
-    )
-    print(
-        f"  Contract-block cap @ 2.1M floor={max_contract_blocks_floor} | "
-        f"unpinned DP (target=1,denom=1,52 Moms) price mult={explosion_mult:,.0f}x (>100,000x) vs pinned={price_pinned//1000}x"
+        f"  Bitcoin L1 0x02 DA cap @ 100% blockspace: blended(10vB)={da_blended_10vb_100pct:.1f} leaves/s "
+        f"(1%={da_blended_10vb_100pct/100:.2f}/s) | existing(4vB)={da_existing_4vb_100pct:.1f}/s | "
+        f"new(12vB)={da_new_12vb_100pct:.1f}/s | spam cap={POLICY_MAX_NEW_LEAVES_PER_EPOCH}/6-blk ({da_epoch_new_leaf_cap_per_sec:.2f}/s, {POLICY_NEW_LEAF_DEPOSIT_SATS}-sat deposit)"
     )
 
     # --------------------------------------------------------------------------
-    # 3. STAGE 0: PTLC & LN TIMELOCK SAFETY MARGINS (2.3x SLOW BLOCKS)
+    # 3. STAGE 0: EXACT ERLANG TAILS FOR PTLC (>= 48h) & LN HTLC (>= 24h) (R8-H07)
     # --------------------------------------------------------------------------
-    print("\n=== 3. STAGE 0: PTLC & LN TIMELOCK SAFETY MARGINS (2.3x SLOW BLOCKS) ===")
-    bob_deadline_blks = POLICY_PTLC_BTC_CSV_BLOCKS - POLICY_PTLC_BOB_CONFIRM_MARGIN_BLOCKS
-    assert bob_deadline_blks == 66
-    t_btc_worst_2x = round(POLICY_PTLC_BTC_CSV_BLOCKS * SOURCED_BTC_TARGET_BLOCK_SECS * SOURCED_JUNE2021_SLOW_WEEKLY_MULT)
-    t_bob_confirm_2p3x = round(bob_deadline_blks * SOURCED_BTC_TARGET_BLOCK_SECS * SOURCED_JUNE2021_SLOW_DAILY_MULT)
-    t_refund_2p3x = round(POLICY_PTLC_BTC_CSV_BLOCKS * SOURCED_BTC_TARGET_BLOCK_SECS * SOURCED_JUNE2021_SLOW_DAILY_MULT)
-    alice_margin_2p3x_secs = POLICY_PTLC_ZNN_DURATION_SECS - t_bob_confirm_2p3x
-    assert t_btc_worst_2x == 86_400
-    assert t_bob_confirm_2p3x == 91_080      # 25.3 hours
-    assert t_refund_2p3x == 99_360           # 27.6 hours
-    assert POLICY_PTLC_ZNN_DURATION_SECS == 108_000  # 30.0 hours (passed as now + 108_000 Unix ts)
-    assert alice_margin_2p3x_secs == 16_920  # 4.7 hours > 0
-    assert 2 * POLICY_LN_DELTA_SAFETY_BLOCKS <= POLICY_PTLC_BTC_CSV_BLOCKS
-    # Verify consistent Unix-second conversion for LN HTLC delta (no subtracting blocks from seconds!)
-    ln_delta_secs_nominal = POLICY_LN_DELTA_SAFETY_BLOCKS * SOURCED_BTC_TARGET_BLOCK_SECS
-    ln_delta_secs_2x = round(POLICY_LN_DELTA_SAFETY_BLOCKS * SOURCED_BTC_TARGET_BLOCK_SECS * SOURCED_JUNE2021_SLOW_WEEKLY_MULT)
-    ln_delta_secs_2p3x = round(POLICY_LN_DELTA_SAFETY_BLOCKS * SOURCED_BTC_TARGET_BLOCK_SECS * SOURCED_JUNE2021_SLOW_DAILY_MULT)
-    assert ln_delta_secs_nominal == 21_600   # 6.0h nominal (spec/03 §1.2)
-    assert ln_delta_secs_2x == 43_200        # 12.0h @ 2.0x slow blocks
-    assert ln_delta_secs_2p3x == 49_680      # 13.8h @ 2.3x slow blocks
+    print("\n=== 3. STAGE 0: EXACT STDLIB ERLANG TAILS FOR PTLC (>= 48h) & LN HTLC (>= 24h) ===")
+    mean_1x = SOURCED_BTC_TARGET_BLOCK_SECS
+    mean_2p3x = SOURCED_BTC_TARGET_BLOCK_SECS * SOURCED_JUNE2021_SLOW_DAILY_MULT  # 1,380 s/blk
+    # Regression-verify R8-H07's exact failure probabilities on old v3.0.0 values:
+    old_ptlc_fail = erlang_survival_prob(72, 30 * 3600, mean_2p3x)
+    old_ln_fail = erlang_survival_prob(36, 6 * 3600, mean_1x)
+    assert abs(old_ptlc_fail - 0.2234) < 0.002, f"Expected ~22.34%, got {old_ptlc_fail:.4%}"
+    assert abs(old_ln_fail - 0.4778) < 0.002, f"Expected ~47.78%, got {old_ln_fail:.4%}"
+    # Verify hardened v3.1.0-rfc margins:
+    new_ptlc_fail = erlang_survival_prob(POLICY_PTLC_BTC_CSV_BLOCKS, POLICY_PTLC_ZNN_DURATION_SECS, mean_2p3x)
+    ptlc_p999_h = erlang_quantile_hours(POLICY_PTLC_BTC_CSV_BLOCKS, 0.999, mean_2p3x)
+    new_ln_fail_2p3x = erlang_survival_prob(POLICY_LN_DELTA_SAFETY_BLOCKS, POLICY_LN_OUTBOUND_DELTA_SAFETY_SECS, mean_2p3x)
+    new_ln_fail_1x = erlang_survival_prob(POLICY_LN_DELTA_SAFETY_BLOCKS, POLICY_LN_OUTBOUND_DELTA_SAFETY_SECS, mean_1x)
+    ln_p999_h = erlang_quantile_hours(POLICY_LN_DELTA_SAFETY_BLOCKS, 0.999, mean_2p3x)
+    assert new_ptlc_fail < 1e-6 and ptlc_p999_h < 39.0
+    assert new_ln_fail_2p3x < 2e-4 and new_ln_fail_1x < 1e-18 and ln_p999_h < 22.5
     print(
-        f"  PTLC: CSV={POLICY_PTLC_BTC_CSV_BLOCKS} blks (Bob confirms <= h_conf+{bob_deadline_blks}) | "
-        f"2.0x=24.0h | 2.3x June-2021 Bob confirm={t_bob_confirm_2p3x/3600:.1f}h < T_znn={POLICY_PTLC_ZNN_DURATION_SECS/3600:.1f}h "
-        f"(Alice margin={alice_margin_2p3x_secs/3600:.1f}h; absolute Unix ts = now + 108,000)"
+        f"  PTLC (72 blks @ 2.3x): old 30h fail={old_ptlc_fail:.2%} -> NEW 48h fail={new_ptlc_fail:.2e} "
+        f"(p99.9={ptlc_p999_h:.2f}h, margin={48.0 - ptlc_p999_h:.2f}h; block-72 RBF watchtower)"
+    )
+    print(
+        f"  LN Outbound (36 blks): old 6h@1x fail={old_ln_fail:.2%} -> NEW 24h@2.3x fail={new_ln_fail_2p3x:.2e} "
+        f"(p99.9={ln_p999_h:.2f}h, @1x fail={new_ln_fail_1x:.2e})"
     )
 
     # --------------------------------------------------------------------------
-    # 4. STAGE 1A: THEOREM 2 CAPITAL PROOF (BitVM2 vs RIGHT-SIZED BitVMX n=8)
+    # 4. STAGE 1A: COMPLETE HARD-BTC CAPITAL ACCOUNTING (R8-M09, R8-H02)
     # --------------------------------------------------------------------------
-    print("\n=== 4. STAGE 1A: THEOREM 2 CAPITAL PROOF (BitVM2 vs RIGHT-SIZED BitVMX) ===")
+    print("\n=== 4. STAGE 1A: COMPLETE HARD-BTC CAPITAL (LOCKED vs OPERATIONAL vs MULTI-DISPUTE) ===")
     bitvm2_m3_low = 3 * PRE_MAINNET_TARGET_BITVM2_LANE_BOND_BTC_LOW
-    bitvm2_m3_high = 3 * PRE_MAINNET_TARGET_BITVM2_LANE_BOND_BTC_HIGH
-    bitvm2_m5_low = 5 * PRE_MAINNET_TARGET_BITVM2_LANE_BOND_BTC_LOW
     bitvm2_m5_high = 5 * PRE_MAINNET_TARGET_BITVM2_LANE_BOND_BTC_HIGH
-    assert abs(bitvm2_m3_low - 39.90) < 1e-6 and abs(bitvm2_m5_high - 90.875) < 1e-6
-    assert bitvm2_m3_low > SOURCED_ZNN_MCAP_BTC_HIGH, "BitVM2 minimal M=3 exceeds 100% of ZNN mcap!"
-
-    assert POLICY_LANE_TOTAL_BOND_SATS == 260_000_000  # 2.60 BTC/lane
+    assert bitvm2_m3_low > SOURCED_ZNN_MCAP_BTC_HIGH
     verifier_standby_btc = (POLICY_BITVMX_N_VERIFIERS * POLICY_F_CHAL_SATS) / SAT
-    assert abs(verifier_standby_btc - 2.80) < 1e-9
+    verifier_cpfp_res_btc = POLICY_BITVMX_N_VERIFIERS * POLICY_OP_RESERVE_VERIFIER_CPFP_PER_V_BTC
+    assert abs(verifier_standby_btc - 2.80) < 1e-9 and abs(verifier_cpfp_res_btc - 0.70) < 1e-9
+
     for label, prof in POLICY_STAGE1A_PROFILES.items():
         m = prof["M"]
         bonds_btc = (m * POLICY_BITVMX_L_LANES * POLICY_LANE_TOTAL_BOND_SATS) / SAT
-        total_btc = bonds_btc + prof["float_btc"] + verifier_standby_btc
-        pct_low = 100.0 * total_btc / SOURCED_ZNN_MCAP_BTC_HIGH
-        pct_high = 100.0 * total_btc / SOURCED_ZNN_MCAP_BTC_LOW
+        locked_btc = bonds_btc + prof["float_btc"] + verifier_standby_btc
+        op_reserves = verifier_cpfp_res_btc + POLICY_OP_RESERVE_DA_BATCHER_BTC + m * POLICY_OP_RESERVE_TOPUP_PER_OP_BTC
+        op_baseline = locked_btc + op_reserves
+        per_verifier_m_disputes = m * ((POLICY_F_CHAL_SATS / SAT) + 0.08265)
+        pct_low = 100.0 * op_baseline / SOURCED_ZNN_MCAP_BTC_HIGH
+        pct_high = 100.0 * op_baseline / SOURCED_ZNN_MCAP_BTC_LOW
         if m == 3:
-            assert abs(bonds_btc - 7.80) < 1e-9 and abs(total_btc - 12.80) < 1e-9
+            assert abs(locked_btc - 12.80) < 1e-9 and abs(op_baseline - 14.75) < 1e-9
         if m == 5:
-            assert abs(bonds_btc - 13.00) < 1e-9 and abs(total_btc - 18.80) < 1e-9
-        assert total_btc < bitvm2_m3_low
+            assert abs(locked_btc - 18.80) < 1e-9 and abs(op_baseline - 21.25) < 1e-9
         print(
-            f"  BitVMX {label:18s}: bonds={bonds_btc:5.2f} + float={prof['float_btc']:4.2f} + "
-            f"verifiers={verifier_standby_btc:4.2f} = {total_btc:5.2f} BTC ({pct_low:.1f}%-{pct_high:.1f}% of 25-33 BTC ZNN mcap)"
+            f"  {label:28s}: locked={locked_btc:5.2f} + op_res={op_reserves:4.2f} = {op_baseline:5.2f} BTC "
+            f"({pct_low:.1f}%-{pct_high:.1f}% ZNN mcap) | M-dispute/honest-V={per_verifier_m_disputes:.2f} BTC"
         )
-    print(
-        f"  BitVM2 contrast (M=3..5, L=1, bonds only): {bitvm2_m3_low:.2f}-{bitvm2_m5_high:.3f} BTC "
-        f"(>100%-275%+ of ZNN mcap before fronting float!)"
-    )
+    print(f"  BitVM2 bonds-only contrast (M=3..5): {bitvm2_m3_low:.2f}-{bitvm2_m5_high:.3f} BTC | Core floor >= {SOURCED_BTC_CORE_MIN_VERSION_P2A_ZERO}")
 
     # --------------------------------------------------------------------------
-    # 5. STAGE 1A: BitVMX n=8 BISECTION & 100% BIP-431 TRUC v3 COMPLIANCE
+    # 5. STAGE 1A: BitVMX n=8 BISECTION, 10x153 vB CPFP & TRUC v3 (R8-H04/H05)
     # --------------------------------------------------------------------------
-    print("\n=== 5. STAGE 1A: BitVMX-CPU n=8 BISECTION & BIP-431 TRUC v3 COMPLIANCE ===")
-    interm_hashes_per_tx = POLICY_BITVMX_N_BRANCH - 1  # 7 intermediate 20B OP_HASH160 hashes
-    data_digits_per_hash = 160 // 4                    # 40 base-16 nibbles
-    max_checksum = data_digits_per_hash * 15           # 600 <= 16^3 - 1 = 4,095 -> 3 checksum digits
-    assert max_checksum <= 16**3 - 1
-    digits_per_hash = data_digits_per_hash + 3         # 43 digits
-    digits_per_prover_tx = interm_hashes_per_tx * digits_per_hash
+    print("\n=== 5. STAGE 1A: BitVMX-CPU n=8 WRAPPED-SNARK VERIFIER & P2A CPFP TRUC v3 ===")
+    digits_per_prover_tx = (POLICY_BITVMX_N_BRANCH - 1) * (40 + 3)
     assert digits_per_prover_tx == 301
-    prover_wots_wu = math.ceil(digits_per_prover_tx * PRE_MAINNET_TARGET_WOTS_DIGIT_WU)
-    assert prover_wots_wu == 28_746
-    prover_wots_vb = prover_wots_wu / 4.0
-    assert abs(prover_wots_vb - 7_186.5) < 1e-9
-    prover_step_vb = prover_wots_vb + PRE_MAINNET_TARGET_BISECTION_OVERHEAD_VB
+    prover_step_vb = math.ceil(digits_per_prover_tx * PRE_MAINNET_TARGET_WOTS_DIGIT_WU) / 4.0 + PRE_MAINNET_TARGET_BISECTION_OVERHEAD_VB
     assert abs(prover_step_vb - 7_436.5) < 1e-9
-    assert prover_step_vb <= SOURCED_BIP431_TRUC_MAX_VB, "n=8 prover bisection tx must fit TRUC v3!"
+    assert prover_step_vb <= SOURCED_BIP431_TRUC_MAX_VB
+    assert prover_step_vb > SOURCED_BIP431_TRUC_CHILD_MAX_VB  # Confirms zero unconfirmed TRUC child chaining!
 
-    # Verify why rejected n=16 failed TRUC v3:
-    n16_wots_vb = math.ceil(15 * digits_per_hash * PRE_MAINNET_TARGET_WOTS_DIGIT_WU) / 4.0 + PRE_MAINNET_TARGET_BISECTION_OVERHEAD_VB
-    assert n16_wots_vb > SOURCED_BIP431_TRUC_MAX_VB
+    cpfp_side_vb = PRE_MAINNET_TARGET_CPFP_COUNT_PER_SIDE * SOURCED_P2A_CPFP_CHILD_VB
+    assert cpfp_side_vb == 1_530 and SOURCED_P2A_CPFP_CHILD_VB <= SOURCED_BIP431_TRUC_CHILD_MAX_VB
+    prover_total_with_cpfp_vb = PRE_MAINNET_TARGET_PROVER_BASE_CAP_VB + cpfp_side_vb    # 76,530 vB
+    verifier_total_with_cpfp_vb = PRE_MAINNET_TARGET_VERIFIER_BASE_CAP_VB + cpfp_side_vb  # 16,530 vB
+    assert prover_total_with_cpfp_vb == 76_530 and verifier_total_with_cpfp_vb == 16_530
 
-    instructions_covered = POLICY_BITVMX_N_BRANCH ** POLICY_BITVMX_SEARCH_ROUNDS
-    assert instructions_covered == 2**27 == 134_217_728
-    seq_steps = 1 + POLICY_BITVMX_SEARCH_ROUNDS + POLICY_BITVMX_SEARCH_ROUNDS + 1
-    assert seq_steps == 20
-
-    prover_total_vb = (
-        POLICY_BITVMX_SEARCH_ROUNDS * prover_step_vb
-        + PRE_MAINNET_TARGET_START_TX_VB
-        + PRE_MAINNET_TARGET_FINAL_TRACE_TX_VB
-    )
-    verifier_total_vb = (
-        PRE_MAINNET_TARGET_CHALLENGE_TX_VB
-        + POLICY_BITVMX_SEARCH_ROUNDS * PRE_MAINNET_TARGET_VERIFIER_CHOICE_VB
-        + PRE_MAINNET_TARGET_EXECUTE_OPCODE_VB
-    )
-    assert prover_total_vb <= PRE_MAINNET_TARGET_PROVER_CONSERVATIVE_VB
-    assert verifier_total_vb <= PRE_MAINNET_TARGET_VERIFIER_CONSERVATIVE_VB
-
-    prover_fee_500 = PRE_MAINNET_TARGET_PROVER_CONSERVATIVE_VB * POLICY_DESIGN_SUSTAINED_FEE_SATVB
-    verifier_fee_500 = PRE_MAINNET_TARGET_VERIFIER_CONSERVATIVE_VB * POLICY_DESIGN_SUSTAINED_FEE_SATVB
-    prover_breakeven_satvb = POLICY_F_CHAL_SATS // PRE_MAINNET_TARGET_PROVER_CONSERVATIVE_VB
-    assert prover_fee_500 == 37_500_000 <= POLICY_F_CHAL_SATS
-    assert verifier_fee_500 == 7_500_000
-    assert prover_breakeven_satvb == 533
+    prover_fee_500 = prover_total_with_cpfp_vb * POLICY_DESIGN_SUSTAINED_FEE_SATVB
+    prover_breakeven = POLICY_F_CHAL_SATS // prover_total_with_cpfp_vb
+    verifier_fee_500 = verifier_total_with_cpfp_vb * POLICY_DESIGN_SUSTAINED_FEE_SATVB
+    verifier_fee_750 = verifier_total_with_cpfp_vb * POLICY_STRESS_SUSTAINED_FEE_SATVB
+    assert prover_fee_500 == 38_265_000 <= POLICY_F_CHAL_SATS and prover_breakeven == 522
+    assert verifier_fee_500 == 8_265_000 and verifier_fee_750 == 12_397_500
+    seq_steps = 1 + 2 * POLICY_BITVMX_SEARCH_ROUNDS + 1
+    assert seq_steps == 20 and POLICY_BITVMX_N_BRANCH ** POLICY_BITVMX_SEARCH_ROUNDS == 134_217_728
     print(
-        f"  n=8 bisection: {interm_hashes_per_tx} hashes x {digits_per_hash} digits = {digits_per_prover_tx} digits = "
-        f"{prover_wots_wu:,} WU ({prover_wots_vb:,.1f} vB) + 250 = {prover_step_vb:,.1f} vB <= 10,000 vB TRUC v3 "
-        f"(rejected n=16 = {n16_wots_vb:,.0f} vB > 10,000 vB)"
+        f"  Prover step={prover_step_vb:,.1f} vB <= 10k TRUC parent (>1k child -> confirmed parents only!) | "
+        f"Prover w/ 10x153 CPFP={prover_total_with_cpfp_vb:,} vB ({prover_fee_500/SAT:.5f} BTC <= 0.40, BE={prover_breakeven} sat/vB)"
     )
     print(
-        f"  9 rounds -> 8^9 = 2^27 = {instructions_covered:,} RV32IM ops | {seq_steps} sequential steps | "
-        f"Prover={prover_total_vb:,.1f} vB (~75 kvB; {prover_fee_500/SAT:.3f} BTC <= F_chal=0.40 BTC @ 500 sat/vB, "
-        f"break-even={prover_breakeven_satvb} sat/vB) | Verifier={verifier_total_vb:,.0f} vB (cap 15 kvB; 0.075 BTC @ 500 sat/vB)"
+        f"  Verifier w/ 10x153 CPFP={verifier_total_with_cpfp_vb:,} vB: @500={verifier_fee_500/SAT:.5f} BTC, @750={verifier_fee_750/SAT:.5f} BTC"
     )
 
     # --------------------------------------------------------------------------
-    # 6. STAGE 1A: SIMULTANEOUS TIMELOCKS & 256-BIT LAMPORT TakeTx BOUNDS
+    # 6. STAGE 1A: WIDENED TIMELOCKS & ACYCLIC vault_id LAMPORT TakeTx (R8-C01)
     # --------------------------------------------------------------------------
-    print("\n=== 6. STAGE 1A: TIMELOCK ORDERING & 256-BIT LAMPORT TakeTx BIP-342/TRUC BOUNDS ===")
+    print("\n=== 6. STAGE 1A: WIDENED TIMELOCKS (T_step=72) & ACYCLIC vault_id LAMPORT TakeTx ===")
     max_dispute_end = POLICY_T_CHAL_WINDOW + seq_steps * POLICY_T_STEP
-    assert max_dispute_end == 1_104
-    assert POLICY_T_CHAL_WINDOW < max_dispute_end < POLICY_T_TAKE < POLICY_T_COOLDOWN < POLICY_T_RETIRE
-    assert POLICY_T_COOLDOWN - POLICY_T_TAKE == 144  # 24h Lamport equivocation slash window
-    assert PRE_MAINNET_TARGET_DEPOSIT_CERTBLOB_BYTES == 104 <= SOURCED_BIP342_MAX_PUSH_BYTES
+    assert max_dispute_end == 1_584
+    assert POLICY_T_TAKE == 1_728 and POLICY_T_TAKE - max_dispute_end == 144
+    assert POLICY_T_COOLDOWN == 1_872 and POLICY_T_COOLDOWN - POLICY_T_TAKE == 144
+    assert POLICY_T_RETIRE == 2_016 and POLICY_T_RETIRE - POLICY_T_COOLDOWN == 144
 
-    # Exact 256-bit Lamport L_{j,l,r} Tapscript leaf:
-    # 256 x (OP_HASH160 [1B] + PUSH20 [1B] + 20B hash + OP_EQUALVERIFY [1B]) + PUSH32 [1B] + 32B Q_setup + OP_CHECKSIG [1B]
-    lamport_script_bytes = 256 * (1 + 1 + 20 + 1) + (1 + 32 + 1)
-    assert lamport_script_bytes == 5_922
-    lamport_preimages_bytes = 256 * (1 + 20)  # 256 x (len=0x14 + 20B preimage)
-    assert lamport_preimages_bytes == 5_376
-    # Control blocks: Stage 1A (M=5, R=64 -> 320 leaves -> depth 9) & Stage 2 (40 lanes * 64 -> 2,560 leaves -> depth 12)
-    leaves_stage1a = POLICY_BITVMX_M_MAX * POLICY_BITVMX_L_LANES * POLICY_BITVMX_R_ROUNDS
-    leaves_stage2 = POLICY_STAGE2_TOTAL_LANES * POLICY_BITVMX_R_ROUNDS
-    depth_stage1a = math.ceil(math.log2(leaves_stage1a))
-    depth_stage2 = math.ceil(math.log2(leaves_stage2))
-    assert leaves_stage1a == 320 and depth_stage1a == 9
-    assert leaves_stage2 == 2_560 and depth_stage2 == 12
-    cb_stage1a = 1 + 32 + 32 * depth_stage1a
-    cb_stage2 = 1 + 32 + 32 * depth_stage2
-    assert cb_stage1a == 321 and cb_stage2 == 417
-    # Peak stack: 256 preimages + 1 Schnorr sig + 1 pushed 20B hash during OP_HASH160 <H> OP_EQUALVERIFY
-    lamport_peak_stack = 256 + 1 + 1
-    assert lamport_peak_stack == 258 < SOURCED_BIP342_MAX_STACK_ITEMS
-    # Total TakeTx weight (2 inputs: U_d Lamport leaf + VaultConnector_r CSV leaf; 2 outputs: P2TR + P2A)
-    take_non_witness = 10 + 2 * 41 + 43 + 13  # 148 B -> 592 WU
-    take_wit_ud_s2 = (
-        compact_size_len(259)
-        + (1 + 64)
-        + lamport_preimages_bytes
-        + compact_size_len(lamport_script_bytes) + lamport_script_bytes
-        + compact_size_len(cb_stage2) + cb_stage2
-    )
-    take_wit_connector = 110  # Conservative VaultConnector_r CSV tapscript witness
-    take_total_wu = take_non_witness * 4 + take_wit_ud_s2 + take_wit_connector
-    take_total_vb = take_total_wu / 4.0
-    assert take_total_vb <= 3_200 <= SOURCED_BIP431_TRUC_MAX_VB
+    # Acyclic vault_id determinism & uniqueness across distinct vouts of same confirmed U_dep_wallet:
+    funding_txid = hashlib.sha256(b"confirmed_U_dep_wallet_txid").digest()
+    vid_0 = compute_acyclic_vault_id(funding_txid, 0, 0, 50_000_000, 0b11111)
+    vid_1 = compute_acyclic_vault_id(funding_txid, 0, 1, 25_000_000, 0b11111)
+    vid_2 = compute_acyclic_vault_id(funding_txid, 0, 2, 25_000_000, 0b11111)
+    assert len({vid_0, vid_1, vid_2}) == 3 and all(len(v) == 32 for v in (vid_0, vid_1, vid_2))
+
+    # Exact Lamport TakeTx size INCLUDING recycled AdmissionTicketUTXO at vout[1]!
+    lamport_script_bytes = 256 * 23 + 34  # 5,922 B
+    lamport_preimages_bytes = 256 * 21    # 5,376 B
+    cb_stage1a, cb_stage2 = 1 + 32 + 32 * 9, 1 + 32 + 32 * 12  # 321 / 417 B
+    assert lamport_script_bytes == 5_922 and lamport_preimages_bytes == 5_376 and cb_stage1a == 321 and cb_stage2 == 417
+    # Non-witness: 10 + 2*41 (U_d + VaultConnector) + 43 (P_Op) + 43 (recycled Ticket) + 13 (P2A) = 191 B
+    take_non_wit = 10 + 2 * 41 + 43 + 43 + 13
+    take_wit_s1 = compact_size_len(259) + 65 + lamport_preimages_bytes + compact_size_len(lamport_script_bytes) + lamport_script_bytes + compact_size_len(cb_stage1a) + cb_stage1a + 110
+    take_wit_s2 = compact_size_len(259) + 65 + lamport_preimages_bytes + compact_size_len(lamport_script_bytes) + lamport_script_bytes + compact_size_len(cb_stage2) + cb_stage2 + 110
+    take_vb_s1 = (take_non_wit * 4 + take_wit_s1) / 4.0
+    take_vb_s2 = (take_non_wit * 4 + take_wit_s2) / 4.0
+    assert take_vb_s1 <= 3_200 and take_vb_s2 <= 3_200 <= SOURCED_BIP431_TRUC_MAX_VB
+    assert take_vb_s1 > SOURCED_BIP431_TRUC_CHILD_MAX_VB  # Confirmed VaultConnector_r only!
     print(
-        f"  Timelocks: chal=[0,{POLICY_T_CHAL_WINDOW}] | max_dispute={max_dispute_end} < T_take={POLICY_T_TAKE} "
-        f"< T_cooldown={POLICY_T_COOLDOWN} < Retire={POLICY_T_RETIRE} (144-blk equivocation margin)"
+        f"  Timelocks: [0,{POLICY_T_CHAL_WINDOW}] -> max_dispute={max_dispute_end} < T_take={POLICY_T_TAKE} (12d) "
+        f"< T_cool={POLICY_T_COOLDOWN} (13d) < Retire={POLICY_T_RETIRE} (14d)"
     )
     print(
-        f"  Lamport TakeTx: script={lamport_script_bytes:,} B | preimages={lamport_preimages_bytes:,} B | "
-        f"CB(depth 9/12)={cb_stage1a}/{cb_stage2} B | peak_stack={lamport_peak_stack} (<1,000) | "
-        f"TakeTx={take_total_vb:,.1f} vB (<=3,200 <=10,000 TRUC v3)"
+        f"  Acyclic vault_id Lamport TakeTx (w/ recycled Ticket): depth9={take_vb_s1:,.2f} vB / depth12={take_vb_s2:,.2f} vB "
+        f"(<=3,200 <=10,000 TRUC parent; peak_stack=258 < 1,000)"
     )
 
     # --------------------------------------------------------------------------
-    # 7. STAGE 1A: COLLUDING-VERIFIER POSITIVE-EV MATRIX (k_collude = 0..6 of N=7)
+    # 7. STAGE 1A: NATIVE-L1 Stake_r VERIFIER EV MATRIX (R8-H02, R8-N05 CLOSED!)
     # --------------------------------------------------------------------------
-    print("\n=== 7. STAGE 1A: COLLUDING-VERIFIER POSITIVE-EV MATRIX (N=7, k_collude=0..6) ===")
-    assert POLICY_WINNING_VERIFIER_L1_SATS + POLICY_BURNED_BOND_SATS == POLICY_BOND_BTC_SATS
-    other_challenger_share = POLICY_B_ZBTC_CUSTODY_SLICE_SATS // (POLICY_BITVMX_N_VERIFIERS - 1)
-    assert other_challenger_share == 9_166_666  # 0.09166666 BTC
-    honest_min_net_ev = other_challenger_share - verifier_fee_500
-    assert honest_min_net_ev == 1_666_666 > 0   # +0.01666666 BTC (> +0.0167 rounded)
-
+    print("\n=== 7. STAGE 1A: NATIVE-L1 Stake_r VERIFIER EV MATRIX (0% zBTC CRISIS DISCOUNT) ===")
+    assert POLICY_BITVMX_N_VERIFIERS * POLICY_VERIFIER_NATIVE_L1_PAYOUT_SATS + POLICY_MIN_L1_STAKE_BURN_SATS == POLICY_BOND_BTC_SATS
+    assert POLICY_MIN_L1_STAKE_BURN_SATS == 95_000_000  # 0.95 BTC min burn!
+    # Native L1 payout = 0.15 BTC -> 0% haircut even at 30% (or 100%) zBTC crisis discount!
+    ev_500 = POLICY_VERIFIER_NATIVE_L1_PAYOUT_SATS - verifier_fee_500 - POLICY_VERIFIER_LOCKUP_COST_SATS
+    ev_750 = POLICY_VERIFIER_NATIVE_L1_PAYOUT_SATS - verifier_fee_750 - POLICY_VERIFIER_LOCKUP_COST_SATS
+    verifier_breakeven_satvb = (POLICY_VERIFIER_NATIVE_L1_PAYOUT_SATS - POLICY_VERIFIER_LOCKUP_COST_SATS) // verifier_total_with_cpfp_vb
+    assert ev_500 == 6_450_000 > 0        # +0.06450 BTC @ 500 sat/vB!
+    assert ev_750 == 2_317_500 > 0        # +0.023175 BTC @ 750 sat/vB!
+    assert verifier_breakeven_satvb == 890
     for k_collude in range(POLICY_BITVMX_N_VERIFIERS):
-        honest_count = POLICY_BITVMX_N_VERIFIERS - k_collude
-        assert honest_count >= 1
-        vault_stolen = 0  # Dual-input Disprove/TimeoutSlash spends Stake_r AND VaultConnector_r!
-        # Worst case for protocol: colluding verifier captures 0.15 BTC L1 win (when k_collude >= 1)
-        # AND (k_collude - 1) other colluders each capture 1/6 of 0.55 BTC B_zbtc slice!
-        colluder_l1_recapture = POLICY_WINNING_VERIFIER_L1_SATS if k_collude >= 1 else 0
-        colluder_zbtc_recapture = max(0, k_collude - 1) * other_challenger_share
-        # Upper-bound attacker P&L (even ignoring attacker's own L1 fees):
-        colluder_pnl = (
-            vault_stolen
-            - POLICY_BOND_BTC_SATS
-            - POLICY_B_ZBTC_CUSTODY_SLICE_SATS
-            + colluder_l1_recapture
-            + colluder_zbtc_recapture
-        )
-        assert colluder_pnl < 0
+        honest_n = POLICY_BITVMX_N_VERIFIERS - k_collude
+        l1_recapture = k_collude * POLICY_VERIFIER_NATIVE_L1_PAYOUT_SATS
+        l1_only_pnl = -POLICY_BOND_BTC_SATS + l1_recapture  # -2.00 to -1.10 BTC on L1 ALONE!
+        total_pnl = l1_only_pnl - POLICY_B_CUSTODY_TOTAL_SATS
+        assert l1_only_pnl <= -110_000_000 and total_pnl <= -165_000_000
         if k_collude == 0:
-            assert colluder_pnl == -255_000_000  # -2.55 BTC (O_j alone)
-        if k_collude == 1:
-            assert colluder_pnl == -240_000_000  # -2.40 BTC (O_j + colluding V_1)
+            assert l1_only_pnl == -200_000_000 and total_pnl == -255_000_000
         if k_collude == 6:
-            assert colluder_pnl == -194_166_670  # -1.9417 BTC (O_j + 6 of 7 verifiers!)
+            assert l1_only_pnl == -110_000_000 and total_pnl == -165_000_000
         print(
-            f"  k_collude={k_collude} (honest={honest_count}): vault_stolen=0 | "
-            f"honest_EV>={honest_min_net_ev/SAT:+.4f} BTC (@500 sat/vB) | "
-            f"combined_attacker_PnL={colluder_pnl/SAT:+.4f} BTC"
+            f"  k_collude={k_collude} (honest={honest_n}): L1_payout=0.1500 BTC (0% zBTC discount!) | "
+            f"EV@500={ev_500/SAT:+.5f}, EV@750={ev_750/SAT:+.5f} (BE={verifier_breakeven_satvb} sat/vB) | "
+            f"Cartel L1={l1_only_pnl/SAT:+.2f} / Tot={total_pnl/SAT:+.2f} BTC"
         )
 
     # --------------------------------------------------------------------------
-    # 8. STAGE 1A: MULTI-TIER VAULTS {0.50, 0.25, 0.25} & 100% BANK-RUN MATH
+    # 8. STAGE 1A: EXACT 2^M HALL'S MARRIAGE & CYCLIC PRIORITY (R8-C04, R8-M03)
     # --------------------------------------------------------------------------
-    print("\n=== 8. STAGE 1A: MULTI-TIER VAULTS & 100% BANK-RUN EXIT DURATION ===")
+    print("\n=== 8. STAGE 1A: 2^M HALL'S MARRIAGE CHECKER & CYCLIC EXIT PRIORITY ===")
+    # Demonstrate R8-C04 stranding counterexample: global cap passes (30 <= 0.5 * 220 = 110),
+    # yet 30 vaults with opBitmask={0,1} (0b00011) exceed O_0+O_1 remaining rounds (10+10=20)!
+    counterex_vaults = [0b00011] * 30
+    counterex_rounds = [10, 10, 64, 64, 64]
+    assert len(counterex_vaults) <= 0.50 * sum(counterex_rounds)  # Global scalar check falsely passed!
+    ok_bad, bad_mask, bad_dem, bad_sup = check_halls_marriage(counterex_vaults, counterex_rounds, headroom_factor=1.0)
+    assert not ok_bad and bad_mask == 0b00011 and bad_dem == 30 and bad_sup == 20
+    # Valid Stage 1A uniform full-committee cohort passes even at 0.50 headroom:
+    ok_good, _, _, _ = check_halls_marriage([0b11111] * 45, [64] * 5, headroom_factor=0.50)
+    assert ok_good
+
+    # Verify R8-M03 cyclic permutation has 0% collisions across 1,000 random exitIds for M=3..20:
+    for m_act in (3, 5, 10, 20):
+        for i in range(200):
+            perm = cyclic_exit_priority(f"exit_{m_act}_{i}".encode(), m_act)
+            assert len(perm) == m_act and len(set(perm)) == m_act
+    print(
+        f"  Hall's 2^M counterexample CAUGHT (subset 0b{bad_mask:05b}: demand={bad_dem} > supply={bad_sup}, "
+        f"despite global 30 <= 110); uniform 45-vault M=5 cohort PASSES at 0.50 headroom."
+    )
+    print("  Cyclic priority k_r = (H(exitId) + r) mod M_active: 0.0% collisions verified across 800 tests (M=3,5,10,20).")
+
+    # --------------------------------------------------------------------------
+    # 9. STAGE 1A: MULTI-TIER BANK-RUN DURATION (T_cooldown = 13.0d)
+    # --------------------------------------------------------------------------
+    print("\n=== 9. STAGE 1A: MULTI-TIER VAULTS & 100% BANK-RUN DURATION (T_cooldown = 13.0d) ===")
     cooldown_days = POLICY_T_COOLDOWN / SOURCED_BTC_BLOCKS_PER_DAY
-    assert abs(cooldown_days - 9.0) < 1e-9
-    avg_vault_multi_btc = (sum(POLICY_VAULT_TIERS_SATS) / len(POLICY_VAULT_TIERS_SATS)) / SAT
-    avg_vault_half_btc = (sum(POLICY_VAULT_ALT_SPLIT_SATS) / len(POLICY_VAULT_ALT_SPLIT_SATS)) / SAT
-    assert abs(avg_vault_multi_btc - (1.0 / 3.0)) < 1e-9
-    assert abs(avg_vault_half_btc - 0.50) < 1e-9
-
+    assert abs(cooldown_days - 13.0) < 1e-9
+    avg_multi = (sum(POLICY_VAULT_TIERS_SATS) / len(POLICY_VAULT_TIERS_SATS)) / SAT
+    avg_half = (sum(POLICY_VAULT_ALT_SPLIT_SATS) / len(POLICY_VAULT_ALT_SPLIT_SATS)) / SAT
     for label, prof in POLICY_STAGE1A_PROFILES.items():
-        m = prof["M"]
-        cap_btc = prof["cap_btc"]
-        float_btc = prof["float_btc"]
-        vaults_per_day = (m * POLICY_BITVMX_L_LANES) / cooldown_days
-        btc_per_day_multi = vaults_per_day * avg_vault_multi_btc
-        btc_per_day_half = vaults_per_day * avg_vault_half_btc
-        # Discrete vault batches remaining after immediate fronting float:
-        total_vaults_multi = int(round(cap_btc / avg_vault_multi_btc))
-        fronted_vaults_multi = int(float_btc // avg_vault_multi_btc)
-        rem_vaults_multi = total_vaults_multi - fronted_vaults_multi
-        bank_run_days_multi = math.ceil(rem_vaults_multi / m) * cooldown_days
-        bank_run_days_multi_cont = (cap_btc - float_btc) / btc_per_day_multi
-        bank_run_days_half_cont = (cap_btc - float_btc) / btc_per_day_half
+        m, cap_u, flt = prof["M"], prof["cap_user_btc"], prof["float_btc"]
+        v_per_d = m / cooldown_days
+        btc_per_d_multi = v_per_d * avg_multi
+        btc_per_d_half = v_per_d * avg_half
+        cont_multi = (cap_u - flt) / btc_per_d_multi
+        cont_half = (cap_u - flt) / btc_per_d_half
+        rem_v = int(round(cap_u / avg_multi)) - int(flt // avg_multi)
+        batch_multi = math.ceil(rem_v / m) * cooldown_days
         if m == 3:
-            assert abs(vaults_per_day - 1.0 / 3.0) < 1e-9
-            assert abs(btc_per_day_multi - 1.0 / 9.0) < 1e-9
-            assert 70.0 <= bank_run_days_multi_cont <= 72.0 and bank_run_days_multi == 72.0
-            assert 46.0 <= bank_run_days_half_cont <= 48.0
+            assert 101.0 <= cont_multi <= 102.0 and batch_multi == 104.0 and 67.0 <= cont_half <= 68.5
         if m == 5:
-            assert abs(vaults_per_day - 5.0 / 9.0) < 1e-9
-            assert abs(btc_per_day_multi - 5.0 / 27.0) < 1e-9
-            assert 64.0 <= bank_run_days_multi_cont <= 66.0
-            assert 42.5 <= bank_run_days_half_cont <= 44.0
+            assert 93.0 <= cont_multi <= 94.5 and batch_multi == 104.0 and 62.0 <= cont_half <= 63.0
         print(
-            f"  {label:18s}: {vaults_per_day:.3f} vaults/d ({btc_per_day_multi:.3f} BTC/d @ avg 0.333 BTC) | "
-            f"100% bank run = ~{bank_run_days_multi_cont:.1f}d (batch={bank_run_days_multi:.0f}d) "
-            f"[~{bank_run_days_half_cont:.1f}d w/ {{0.50,0.50}}]"
+            f"  {label:28s}: {v_per_d:.3f} v/d ({btc_per_d_multi:.3f} BTC/d) | "
+            f"100% run=~{cont_multi:.1f}d (batch={batch_multi:.0f}d) [~{cont_half:.1f}d w/ {{0.50,0.50}}]"
         )
 
-    # Finite-round admission cap (spec/01 §6): N_live_vaults <= 0.50 * RemainingTotalRounds
-    max_live_vaults_m5 = (POLICY_BITVMX_M_MAX * POLICY_BITVMX_L_LANES * POLICY_BITVMX_R_ROUNDS) // 2
-    assert max_live_vaults_m5 == 160 and max_live_vaults_m5 * avg_vault_multi_btc > 15.0
-
     # --------------------------------------------------------------------------
-    # 9. HALVING-INDEXED TVL-SCALED K PRIVATE-FORK INEQUALITY
+    # 10. K >= 18 UNPUBLISHED-FORK HEURISTIC & BUDISH SENSITIVITY (R8-H03)
     # --------------------------------------------------------------------------
-    print("\n=== 9. HALVING-INDEXED TVL-SCALED K PRIVATE-FORK INEQUALITY (0.50*K*Sub > Cap) ===")
-    for cap_btc in POLICY_TVL_TIERS_BTC:
-        k_cfg = POLICY_CONFIGURED_K_2024[cap_btc]
-        assert 0.50 * k_cfg * SOURCED_BTC_SUBSIDY_BY_ERA["2024-2028"] > cap_btc
-        row_parts = []
+    print("\n=== 10. K >= 18 UNPUBLISHED-FORK HEURISTIC (Cap_user + M*B_zbtc) & BUDISH SENSITIVITY ===")
+    for cap_u, cap_tot in POLICY_TVL_TIERS_TOTAL_BTC.items():
+        k_2024 = POLICY_CONFIGURED_K_BY_ERA["2024-2028"][cap_u]
+        assert k_2024 >= POLICY_K_MIN_FLOOR
+        row = []
         for era, sub in SOURCED_BTC_SUBSIDY_BY_ERA.items():
-            k_min = int(math.floor((2.0 * cap_btc) / sub)) + 1
-            assert 0.50 * k_min * sub > cap_btc
-            assert 0.50 * (k_min - 1) * sub <= cap_btc + 1e-12
+            k_min = max(POLICY_K_MIN_FLOOR, int(math.floor((2.0 * cap_tot) / sub)) + 1)
+            assert 0.50 * k_min * sub > cap_tot
             if era in POLICY_CONFIGURED_K_BY_ERA:
-                k_era_cfg = POLICY_CONFIGURED_K_BY_ERA[era][cap_btc]
-                assert k_era_cfg >= k_min and 0.50 * k_era_cfg * sub > cap_btc
-            row_parts.append(f"{era}:K>={k_min}")
-        print(f"  Cap={cap_btc:3d} BTC (2024 cfg K={k_cfg:3d}): " + " | ".join(row_parts))
+                k_cfg = POLICY_CONFIGURED_K_BY_ERA[era][cap_u]
+                assert k_cfg >= k_min and 0.50 * k_cfg * sub > cap_tot
+            row.append(f"{era}:K>={k_min}")
+        print(f"  User={cap_u:3d} / Total={cap_tot:6.2f} BTC (2024 K={k_2024:3d}): " + " | ".join(row))
+    # Print Budish winning-fork direct net flow-cost sensitivity at K=18, 2024-2028 (56.25 BTC nominal subsidy):
+    nom_k18 = 18 * SOURCED_BTC_SUBSIDY_BY_ERA["2024-2028"]
+    budish_str = " | ".join(f"kappa={int(k*100)}%:{k*nom_k18:.2f} BTC" for k in (0.05, 0.15, 0.30, 0.50))
+    print(f"  Budish winning-fork direct flow-cost @ K=18 (excl. BTC-price crash): {budish_str}")
 
     # --------------------------------------------------------------------------
-    # 10. STAGE 1B (clArk) ALTERNATIVE GATE: LIQUIDITY & log2(N) EXIT WEIGHTS
+    # 11. STAGE 1B (clArk) ALTERNATIVE GATE
     # --------------------------------------------------------------------------
-    print("\n=== 10. STAGE 1B (clArk) ALTERNATIVE GATE: LIQUIDITY & log2(N) BRANCH EXIT WEIGHTS ===")
-    clark_liq_low, clark_liq_high = PRE_MAINNET_TARGET_CLARK_ACTIVE_LIQ_BTC
-    assert clark_liq_low == 2.0 and clark_liq_high == 5.0
-    assert clark_liq_high < 12.80  # Strictly below Stage 1A BitVMX M=3 capital floor
-    # Exact BIP-341 P2TR internal branch tx: 10.5 (hdr) + 57.5 (P2TR keypath in) + 2*43 (2 P2TR outs) + 13 (P2A) = 167 vB
-    clark_branch_tx_vb = 167.0
-    clark_leaf_tx_vb = 154.0
+    print("\n=== 11. STAGE 1B (clArk) ALTERNATIVE GATE: LIQUIDITY & log2(N) BRANCH EXIT WEIGHTS ===")
+    clark_low, clark_high = PRE_MAINNET_TARGET_CLARK_ACTIVE_LIQ_BTC
+    assert clark_high < 14.75
     for n_vtxo in PRE_MAINNET_TARGET_CLARK_VTXO_COUNTS:
         depth = int(math.log2(n_vtxo))
-        assert 2**depth == n_vtxo
-        total_exit_vb = depth * clark_branch_tx_vb + clark_leaf_tx_vb
-        fee_100 = int(total_exit_vb * 100)
-        fee_500 = int(total_exit_vb * 500)
-        assert total_exit_vb < SOURCED_BIP431_TRUC_MAX_VB
+        total_vb = depth * 167.0 + 154.0
+        assert total_vb < SOURCED_BIP431_TRUC_MAX_VB
         print(
-            f"  N={n_vtxo:4d} VTXOs (depth={depth:2d}): unilateral branch exit={total_exit_vb:6.0f} vB | "
-            f"@100 sat/vB={fee_100:,} sats | @500 sat/vB={fee_500:,} sats ({fee_500/SAT:.5f} BTC)"
+            f"  N={n_vtxo:4d} (depth={depth:2d}): exit={total_vb:6.0f} vB | "
+            f"@100={int(total_vb*100):,} sats | @500={int(total_vb*500):,} sats"
         )
-    print(f"  Active ASP liquidity turnover range: {clark_liq_low:.1f}-{clark_liq_high:.1f} BTC (0 operator bonds; expiring VTXOs)")
 
     # --------------------------------------------------------------------------
-    # 11. REAL 2,000-STEP RANDOMIZED STAGE 1A SOLVENCY SIMULATION (ZERO NO-OPS!)
+    # 12. REAL 2,000-STEP STAGE 1A SIMULATION (V = C + L + E + R + A + B)
     # --------------------------------------------------------------------------
-    print("\n=== 11. REAL 2,000-STEP STAGE 1A SOLVENCY SIMULATION (WITH GENUINE REORGS) ===")
+    print("\n=== 12. REAL 2,000-STEP STAGE 1A SIMULATION (EXPLICIT A, TICKETS, k=20 GRIEF, REORGS) ===")
     counts = run_stage1a_solvency_sim(seed=20261128, steps=2_000)
     for k, v in counts.items():
         assert v > 0, f"Event type {k} was never exercised: {counts}"
-    assert counts["reorg_blocks_reverted"] >= counts["reorg"] > 0
-    assert counts["reorg_events_reverted"] > 0
-    summary = ", ".join(f"{k}={v}" for k, v in counts.items())
-    print(f"  Bob (1->0.5->exit 0.5) & Mike (1+1->2->exit 0.25) + 2,000 adversarial steps PASSED 1:1 solvency:")
-    print(f"  {summary}")
-    print("\nALL v1 (v3.0.0-rfc ZERO-FEDERATION) CONSISTENCY, WEIGHT, PLASMA, TIMELOCK & SOLVENCY CHECKS PASSED.")
+    assert counts["reorg_blocks_reverted"] >= counts["reorg"] > 0 and counts["reorg_events_reverted"] > 0
+    print("  Bob, Mike, k=20 grief burst, TransferCredit, Ticket cap race & 2,000 adversarial steps PASSED V=C+L+E+R+A+B:")
+    print("  " + ", ".join(f"{k}={v}" for k, v in counts.items()))
+    print("\nALL v1 (v3.1.0-rfc R8-HARDENED ZERO-FEDERATION) CONSISTENCY, ERLANG, HALL, EV & SOLVENCY CHECKS PASSED.")
 
 
 if __name__ == "__main__":

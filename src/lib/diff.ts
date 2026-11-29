@@ -219,7 +219,7 @@ export function computeLineDiff(oldText: string, newText: string, contextLines =
   return { addedLines, removedLines, hunks, identical: false };
 }
 
-export function renderDiffHtml(diff: FileDiffResult, fromLabel = 'v0 (v2.5.0-rfc)', toLabel = 'v1 (v3.0.0-rfc)'): string {
+export function renderDiffHtml(diff: FileDiffResult, fromLabel = 'v0 (v2.5.0-rfc)', toLabel = 'v1 (v3.1.0-rfc)'): string {
   if (diff.identical) {
     return `<div class="diff-empty">No textual changes between ${escapeHtml(fromLabel)} and ${escapeHtml(toLabel)}.</div>`;
   }

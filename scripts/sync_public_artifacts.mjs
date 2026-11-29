@@ -23,6 +23,7 @@ const REVIEW_FILES = [
   'reviews/HOSTILE_REVIEW_R5.md',
   'reviews/HOSTILE_REVIEW_R6.md',
   'reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md',
+  'reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md',
 ];
 
 function copyFile(srcRel, dstRel) {
@@ -54,10 +55,16 @@ for (const line of shaLines) {
 }
 console.log(`Verified ${shaLines.length} immutable v0 files against versions/v0/SHA256SUMS.txt.`);
 
-// 2. Sync current v1 raw files + changelog + reviews
-for (const f of [...SPEC_FILES, 'CHANGELOG.md', 'scripts/verify_spec_bounds.py', ...REVIEW_FILES]) {
+// 2. Sync current v1 raw files + changelog + reviews + deterministic SHA256SUMS.txt (R8-L02)
+const v1PinnedFiles = [...SPEC_FILES, 'CHANGELOG.md', 'scripts/verify_spec_bounds.py', ...REVIEW_FILES];
+const v1ShaLines = [];
+for (const f of v1PinnedFiles) {
   copyFile(f, f);
+  const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
+  v1ShaLines.push(`${digest}  ${f}`);
 }
+fs.writeFileSync(path.join(RAW_DIR, 'SHA256SUMS.txt'), `${v1ShaLines.join('\n')}\n`, 'utf-8');
+console.log(`Generated public/raw/SHA256SUMS.txt for ${v1ShaLines.length} current v1 files (R8-L02).`);
 
 // 3. Sync archived v0 raw files + SHA-256 manifest
 for (const f of [
@@ -94,7 +101,7 @@ const changelogBody = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf-8').
 
 const sections = [
   llmsIndex,
-  '\n================================================================================\n# FULL NORMATIVE SPECIFICATION CORPUS — v1 (v3.0.0-rfc)\n================================================================================\n',
+  '\n================================================================================\n# FULL NORMATIVE SPECIFICATION CORPUS — v1 (v3.1.0-rfc)\n================================================================================\n',
 ];
 
 for (const rel of SPEC_FILES) {
@@ -113,4 +120,4 @@ sections.push(
 );
 
 fs.writeFileSync(path.join(ROOT, 'public', 'llms-full.txt'), sections.join('\n'), 'utf-8');
-console.log('Synced public/raw/ (v1 + archived v0) and generated public/llms-full.txt cleanly.');
+console.log('Synced public/raw/ (v1 + SHA256SUMS.txt + archived v0) and generated public/llms-full.txt cleanly.');

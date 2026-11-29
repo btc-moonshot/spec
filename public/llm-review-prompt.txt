@@ -1,11 +1,11 @@
-You are an adversarial Bitcoin protocol cryptographer, consensus security auditor, and Zenon Network systems reviewer. Perform a ruthless, first-principles hostile review of the zBTC v1 (v3.0.0-rfc) specification.
+You are an adversarial Bitcoin protocol cryptographer, consensus security auditor, and Zenon Network systems reviewer. Perform a ruthless, first-principles hostile review of the zBTC v1 (v3.1.0-rfc) specification.
 
 ================================================================================
 1. REQUIRED REPOSITORIES & SOURCES TO INSPECT
 ================================================================================
 Ingest ALL three sources before forming conclusions (do not guess from memory):
 
-1. zBTC Specification v1 (v3.0.0-rfc) + Consistency Checker + Archived v0:
+1. zBTC Specification v1 (v3.1.0-rfc) + Consistency Checker + Archived v0:
    - Repo: https://github.com/btc-moonshot/spec
    - Single-fetch bundle: https://btc-moonshot.github.io/spec/llms-full.txt
    - Manifest: https://btc-moonshot.github.io/spec/llms.txt
@@ -101,17 +101,25 @@ timelocks, and Zenon state transitions in v1:
      operators/LPs disappear.
 
 4. Attacking v1's Specific Stage 0, Stage 1A (BitVMX), and Stage 1B (clArk) Mechanics:
-   - Stage 0: SPV coinbase midstate 1-/2-block padding, PTLC/HTLC timelocks
-     under 2.3x slow blocks, go-zenon #239 & 5-parameter SetPlasmaVariables.
-   - Stage 1A: n=8 BitVMX-CPU W-OTS & BIP-431 TRUC v3 sizing, simultaneous
-     [0, 144] N=7 verifier window & colluding-verifier griefing, Stake_r +
-     VaultConnector_r dual-input slash, 256-bit Lamport TakeTx equivocation,
-     ExitSlotUTXO spend-or-refund griefing, 0x02 BATCH_DA funding & spam,
-     K-block private-fork bounds, and 100% bank-run duration (~65-72d).
-   - Stage 1B (clArk): arkoor sender+ASP collusion, VTXO expiry/fee spikes,
+   - Stage 0: SPV coinbase midstate 1-/2-block padding & >= 65 B stripped-tx
+     filter, Erlang tails for PTLC (>= 48h, block-72 RBF watchtower) & LN HTLC
+     (>= 24h) under 2.3x slow blocks, go-zenon Gate G6 (0aa299e, PR #138,
+     #239/#299/#312, 5-parameter SetPlasmaVariables).
+   - Stage 1A: Acyclic pre-funding vault_id Lamport TakeTx, AdmissionTicketUTXO
+     Cap_TVL L1 mutual exclusion, explicit AssignedObligations (A) conservation
+     (V_unassigned + V_assigned = C+L+E+R+A+B), 2^M Hall's Marriage invariant,
+     fail-closed BIP-141 wtxid completeness & full stripped-vin scanning,
+     n=8 BitVMX-CPU RV32IM wrapped-SNARK verifier boundary (Gate G2), Core
+     >= 29.0 TRUC v3 + 10x153 vB P2A CPFP, widened T_step=72 timelocks
+     (1,584 < 1,728 < 1,872 < 2,016), native-L1 Stake_r ChalPayoutEscrow
+     verifier payouts, hard-partitioned B_custody/B_grief & active-op
+     ExitSlotUTXO with cyclic (H(exitId)+r) mod M_active, 0x02 DA spam &
+     slotted batching, K >= 18 unpublished-fork heuristic & Budish offset,
+     14.75-21.25+ BTC operational capital, and ~94-104d bank-run queue.
+   - Stage 1B (clArk): arkoor sender+ASP collusion, VTXO expiry/watchtowers,
      and liquidity lockup.
-   - Checker Audit: Inspect scripts/verify_spec_bounds.py for any no-op
-     simulations, circular constants, unmodeled fee spikes, or prose mismatches.
+   - Checker Audit: Inspect scripts/verify_spec_bounds.py and public/raw/SHA256SUMS.txt
+     for any no-op simulations, circular constants, unmodeled fee spikes, or prose mismatches.
 
 ================================================================================
 4. REQUIRED OUTPUT FORMAT
