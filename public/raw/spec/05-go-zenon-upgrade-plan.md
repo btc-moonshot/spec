@@ -1,6 +1,6 @@
 # Part 5: `go-zenon` Upgrade Plan, Zero-Hard-Fork Custody Boundary & Pre-Mainnet Conformance Gates (`G1–G7`)
 
-**Document Class:** Engineering Upgrade & Delivery Blueprint (`v1` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v0` `v2.5.0-rfc`)  
+**Document Class:** Engineering Upgrade & Delivery Blueprint (`v2` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v1` `v3.0.0-rfc` and `v0` `v2.5.0-rfc`)  
 **Reference Codebase Verified:** Local `go-zenon` clone is at `master` (`e8986a6`, `v0.0.10-alphanet`) and `origin/dev` (`770e893`); Bitcoin node floor pinned to **Bitcoin Core `>= 29.0` (`v31.0` preferred)**.  
 **Consistency Checker:** [`scripts/verify_spec_bounds.py`](../scripts/verify_spec_bounds.py)
 
@@ -8,7 +8,7 @@
 
 ## 1. Architectural Upgrade Principle: Zero `go-zenon` Custody Authority & Zero Hard Fork for Stage 1A/1B
 
-Unlike archived `v0` (which demanded deep `go-zenon` consensus hard forks — `StateRootSpork`, `CommitteeRootSpork`, `OptimisticRefereeSpork`, ZNN slashing, and single-key governance custody controls), **`v1` decouples Bitcoin custody completely from `go-zenon` upgrades and Zenon governance**:
+Unlike archived `v0` (which demanded deep `go-zenon` consensus hard forks — `StateRootSpork`, `CommitteeRootSpork`, `OptimisticRefereeSpork`, ZNN slashing, and single-key governance custody controls), **`v2` decouples Bitcoin custody completely from `go-zenon` upgrades and Zenon governance**:
 
 | Stage | `go-zenon` Changes Required | Zenon Spork / Governance Authority Over BTC Custody |
 |---|---|---|
@@ -93,4 +93,4 @@ Mainnet deployment of Stage 0 or Stage 1A MUST remain blocked until every applic
 4. **Gate G4 — `vk_STF` Formal Verification & Bitcoin Core Differential Consensus Fuzzing (`R8-H08`):** Formally verify `V_unassigned + V_assigned == C + L + E + R + A + B`, the $2^M$ Hall's Marriage Invariant, fail-closed BIP-141 witness completeness (last `0x6a24aa21a9ed` coinbase output), and full stripped-`vin` tracking inside the ZK constraint system, AND differentially fuzz the Bitcoin parser against Bitcoin Core's `tx_valid`/`tx_invalid`, `CVE-2012-2459`, and `CVE-2017-12842` suites alongside an independent third-party audit (**M-15**).
 5. **Gate G5 — Public `zbtc-vault-bundle-v1` Archival Disaster-Recovery Drill (`R8-H06`):** Destroy all private operator and presigner databases on Signet and prove `100%` recovery of both honest `TakeTx` reimbursements and `DisproveTx`/`BurnBondTx` fraud-proof slashing strictly from `>= 3` public `zbtc-vault-bundle-v1` mirrors plus Bitcoin headers.
 6. **Gate G6 — `go-zenon` Mainnet Readiness, Panic/FIFO Fuzz & Stage 0 PTLC Suite (`R8-M08`, `B1`, `B2`, `R8-H07`):** Confirm mainnet merge, tag, and spork activation of `0aa299e`, `PTLC PR #138` (`PtlcSpork`), `DynamicPlasmaSpork` (with MUST-fail tests verifying all 5 `SetPlasmaVariables` bounds), Stage 0 `BtcSpvOracleContract` (zero-panic FIFO fuzz gate, `len(strippedTx) >= 65`, 1-/2-block coinbase midstate vectors), closure of open `go-zenon` issues `#239`, `#299`, and `#312`, and Signet↔Zenon PTLC/LN adversarial tests (`T_znn >= 48h`, `Δ_safety_sec >= 24h`, automated block-72 RBF watchtower, `hashType = 1`, LN Hold Invoice 5-min cancel TTL).
-7. **Gate G7 — Local Repository Audit Trail & Release Integrity Pinning (`R8-L02`):** Verify every `v1` normative file against generated `public/raw/SHA256SUMS.txt` and frozen `versions/v0/SHA256SUMS.txt` in CI, keeping `CHANGELOG.md` synchronized with every `R1–R8` disposition.
+7. **Gate G7 — Local Repository Audit Trail & Release Integrity Pinning (`R8-L02`):** Verify every `v2` normative file against generated `public/raw/SHA256SUMS.txt` and frozen `versions/v1/SHA256SUMS.txt` & `versions/v0/SHA256SUMS.txt` in CI, keeping `CHANGELOG.md` synchronized with every `R1–R8` disposition.

@@ -1,0 +1,66 @@
+================================================================================
+zBTC v1 (v3.0.0-rfc) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER
+Note: Checks internal mathematical consistency against SOURCED_, POLICY_, and
+      PRE_MAINNET_TARGET_ inputs. Not an empirical Signet benchmark or audit.
+================================================================================
+
+=== 1. STAGE 0: COINBASE MIDSTATE 1-/2-BLOCK SHA-256 PADDING ===
+  Verified all 64/64 remainders against real hashlib.sha256 double-SHA256: 56 use 1 final block (rem 0..55), 8 use 2 final blocks (rem 56..63 = 12.5% of coinbases); len==64 rejected.
+
+=== 2. STAGE 0: go-zenon THROUGHPUT, SPV ORACLE & DYNAMIC PLASMA PINNING ===
+  Stage 0 SubmitHeaderBatch(1..2 headers)         : payload=  160 B | ABI=  228 B | plasma= 67,732 ( 33 QSR) | ops<= 8 | cblks=1
+  Stage 0 StepReorg()                             : payload=    0 B | ABI=    4 B | plasma= 52,500 ( 25 QSR) | ops<= 6 | cblks=1
+  Stage 0 PruneStaleHeaders(1..2 hashes)          : payload=   64 B | ABI=  132 B | plasma= 61,204 ( 30 QSR) | ops<= 4 | cblks=1
+  Stage 0 ProveTxInclusion(<=6KiB tx + midstate)  : payload= 7279 B | ABI= 7620 B | plasma=591,388 (282 QSR) | ops<= 8 | cblks=1
+  Plasma transfer costs: native=21,000 (10 QSR), 110B rollup tx=28,480 (14 QSR) @ floor 1,000
+  Throughput @ 11.4s/Mom: 2-blk floor(2.1M)=4.4 / default(4.2M)=8.8 tx/s | 1-blk rollup=6.5/12.9 tx/s | REAL 8 MiB ceiling=1,051-1,226 tx/s (vs naive 2.1B=4,386)
+  Contract-block cap @ 2.1M floor=40 | unpinned DP (target=1,denom=1,52 Moms) price mult=109,376x (>100,000x) vs pinned=1x
+
+=== 3. STAGE 0: PTLC & LN TIMELOCK SAFETY MARGINS (2.3x SLOW BLOCKS) ===
+  PTLC: CSV=72 blks (Bob confirms <= h_conf+66) | 2.0x=24.0h | 2.3x June-2021 Bob confirm=25.3h < T_znn=30.0h (Alice margin=4.7h; absolute Unix ts = now + 108,000)
+
+=== 4. STAGE 1A: THEOREM 2 CAPITAL PROOF (BitVM2 vs RIGHT-SIZED BitVMX) ===
+  BitVMX M=3 (<=10 BTC cap): bonds= 7.80 + float=2.20 + verifiers=2.80 = 12.80 BTC (38.8%-51.2% of 25-33 BTC ZNN mcap)
+  BitVMX M=5 (<=15 BTC cap): bonds=13.00 + float=3.00 + verifiers=2.80 = 18.80 BTC (57.0%-75.2% of 25-33 BTC ZNN mcap)
+  BitVM2 contrast (M=3..5, L=1, bonds only): 39.90-90.875 BTC (>100%-275%+ of ZNN mcap before fronting float!)
+
+=== 5. STAGE 1A: BitVMX-CPU n=8 BISECTION & BIP-431 TRUC v3 COMPLIANCE ===
+  n=8 bisection: 7 hashes x 43 digits = 301 digits = 28,746 WU (7,186.5 vB) + 250 = 7,436.5 vB <= 10,000 vB TRUC v3 (rejected n=16 = 15,650 vB > 10,000 vB)
+  9 rounds -> 8^9 = 2^27 = 134,217,728 RV32IM ops | 20 sequential steps | Prover=74,928.5 vB (~75 kvB; 0.375 BTC <= F_chal=0.40 BTC @ 500 sat/vB, break-even=533 sat/vB) | Verifier=11,500 vB (cap 15 kvB; 0.075 BTC @ 500 sat/vB)
+
+=== 6. STAGE 1A: TIMELOCK ORDERING & 256-BIT LAMPORT TakeTx BIP-342/TRUC BOUNDS ===
+  Timelocks: chal=[0,144] | max_dispute=1104 < T_take=1152 < T_cooldown=1296 < Retire=1440 (144-blk equivocation margin)
+  Lamport TakeTx: script=5,922 B | preimages=5,376 B | CB(depth 9/12)=321/417 B | peak_stack=258 (<1,000) | TakeTx=3,122.8 vB (<=3,200 <=10,000 TRUC v3)
+
+=== 7. STAGE 1A: COLLUDING-VERIFIER POSITIVE-EV MATRIX (N=7, k_collude=0..6) ===
+  k_collude=0 (honest=7): vault_stolen=0 | honest_EV>=+0.0167 BTC (@500 sat/vB) | combined_attacker_PnL=-2.5500 BTC
+  k_collude=1 (honest=6): vault_stolen=0 | honest_EV>=+0.0167 BTC (@500 sat/vB) | combined_attacker_PnL=-2.4000 BTC
+  k_collude=2 (honest=5): vault_stolen=0 | honest_EV>=+0.0167 BTC (@500 sat/vB) | combined_attacker_PnL=-2.3083 BTC
+  k_collude=3 (honest=4): vault_stolen=0 | honest_EV>=+0.0167 BTC (@500 sat/vB) | combined_attacker_PnL=-2.2167 BTC
+  k_collude=4 (honest=3): vault_stolen=0 | honest_EV>=+0.0167 BTC (@500 sat/vB) | combined_attacker_PnL=-2.1250 BTC
+  k_collude=5 (honest=2): vault_stolen=0 | honest_EV>=+0.0167 BTC (@500 sat/vB) | combined_attacker_PnL=-2.0333 BTC
+  k_collude=6 (honest=1): vault_stolen=0 | honest_EV>=+0.0167 BTC (@500 sat/vB) | combined_attacker_PnL=-1.9417 BTC
+
+=== 8. STAGE 1A: MULTI-TIER VAULTS & 100% BANK-RUN EXIT DURATION ===
+  M=3 (<=10 BTC cap): 0.333 vaults/d (0.111 BTC/d @ avg 0.333 BTC) | 100% bank run = ~70.2d (batch=72d) [~46.8d w/ {0.50,0.50}]
+  M=5 (<=15 BTC cap): 0.556 vaults/d (0.185 BTC/d @ avg 0.333 BTC) | 100% bank run = ~64.8d (batch=72d) [~43.2d w/ {0.50,0.50}]
+
+=== 9. HALVING-INDEXED TVL-SCALED K PRIVATE-FORK INEQUALITY (0.50*K*Sub > Cap) ===
+  Cap= 10 BTC (2024 cfg K= 14): 2024-2028:K>=7 | 2028-2032:K>=13 | 2032-2036:K>=26 | 2036-2040:K>=52
+  Cap= 15 BTC (2024 cfg K= 14): 2024-2028:K>=10 | 2028-2032:K>=20 | 2032-2036:K>=39 | 2036-2040:K>=77
+  Cap= 50 BTC (2024 cfg K= 36): 2024-2028:K>=33 | 2028-2032:K>=65 | 2032-2036:K>=129 | 2036-2040:K>=257
+  Cap=200 BTC (2024 cfg K=144): 2024-2028:K>=129 | 2028-2032:K>=257 | 2032-2036:K>=513 | 2036-2040:K>=1025
+
+=== 10. STAGE 1B (clArk) ALTERNATIVE GATE: LIQUIDITY & log2(N) BRANCH EXIT WEIGHTS ===
+  N=  64 VTXOs (depth= 6): unilateral branch exit=  1156 vB | @100 sat/vB=115,600 sats | @500 sat/vB=578,000 sats (0.00578 BTC)
+  N= 128 VTXOs (depth= 7): unilateral branch exit=  1323 vB | @100 sat/vB=132,300 sats | @500 sat/vB=661,500 sats (0.00662 BTC)
+  N= 256 VTXOs (depth= 8): unilateral branch exit=  1490 vB | @100 sat/vB=149,000 sats | @500 sat/vB=745,000 sats (0.00745 BTC)
+  N= 512 VTXOs (depth= 9): unilateral branch exit=  1657 vB | @100 sat/vB=165,700 sats | @500 sat/vB=828,500 sats (0.00829 BTC)
+  N=1024 VTXOs (depth=10): unilateral branch exit=  1824 vB | @100 sat/vB=182,400 sats | @500 sat/vB=912,000 sats (0.00912 BTC)
+  Active ASP liquidity turnover range: 2.0-5.0 BTC (0 operator bonds; expiring VTXOs)
+
+=== 11. REAL 2,000-STEP STAGE 1A SOLVENCY SIMULATION (WITH GENUINE REORGS) ===
+  Bob (1->0.5->exit 0.5) & Mike (1+1->2->exit 0.25) + 2,000 adversarial steps PASSED 1:1 solvency:
+  deposit=9, transfer=265, forced_exit=33, front_paid=9, front_grief=5, exit_cancel=4, take_honest=12, disprove_dual_slash=13, lamport_equivocation_slash=3, topup_op=13, mine_block=1918, reorg=161, reorg_blocks_reverted=1062, reorg_events_reverted=211
+
+ALL v1 (v3.0.0-rfc ZERO-FEDERATION) CONSISTENCY, WEIGHT, PLASMA, TIMELOCK & SOLVENCY CHECKS PASSED.

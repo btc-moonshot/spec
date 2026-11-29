@@ -1,24 +1,25 @@
-# zBTC: Bitcoin–Zenon Interoperability Protocol Specification — `v1` (`v3.1.0-rfc`)
+# zBTC: Bitcoin–Zenon Interoperability Protocol Specification — `v2` (`v3.1.0-rfc`)
 
-> Public RFC `v1` (`v3.1.0-rfc`, **Zero-Federation Phased Architecture — R8 Hardened**): explicitly rejects custodial federated multisigs and defines a phased non-custodial Bitcoin–Zenon interoperability roadmap:
+> Public RFC `v2` (`v3.1.0-rfc`, **Zero-Federation Phased Architecture — R8 Hardened**): explicitly rejects custodial federated multisigs and defines a phased non-custodial Bitcoin–Zenon interoperability roadmap:
 > - **Stage 0 (`0–6 mo`, `0 BTC` bridge custody):** Direct-on-L1 Bitcoin SPV Event Oracle (`len(strippedTx) >= 65`, 1-/2-block coinbase midstate) + Erlang-hardened non-custodial PTLC (`T_znn >= 48h`, automated block-72 RBF watchtower) & Lightning HTLC (`Δ_safety >= 24h`) atomic swaps.
 > - **Stage 1A (`12–18+ mo` incl. audit, `12.80–18.80 BTC` locked / `14.75–21.25 BTC` operational baseline, Bitcoin Core `>= 29.0`):** Right-sized `BitVMX-CPU` (`n = 8`, 100% BIP-431 TRUC v3 + `0`-sat `P2A`, `RV32IM` wrapped-SNARK verifier only, `M = 3–5` operators, `N = 7` pre-committed verifiers, deleted-key `{0.50, 0.25, 0.25}` BTC vaults with acyclic pre-funding `vault_id`, L1 `AdmissionTicketUTXO` cap exclusion, $2^M$ Hall's Marriage invariant, native-L1 `Stake_r` verifier payouts `+0.0645/+0.0232 BTC` EV @ `500/750 sat/vB`) + **Bitcoin-Anchored Sovereign ZK Validity Rollup** (`0-of-N` Zenon trust — survives **49%–100%** Zenon compromise, `V_unassigned + V_assigned = C + L + E + R + A + B`, L1-subsidized feeless `AccountBlock.Data` sequencer rails, fail-closed BIP-141 `wtxid` witness completeness, uncensorable Bitcoin L1 forced inbox `0x00..0x07`, immutable `vk_STF`, `0%` ZNN slashing/custody).
 > - **Stage 1B Alternative Gate (`3–6 mo`, `2–5 BTC` liquidity):** `clArk` discrete expiring VTXO coordination (relinquishing pooled fungible `zBTC` in favor of `0-of-N` post-round unilateral exit with `log2(N)` L1 exit branches + automated watchtowers).
 > - **Stage 2:** Zero-TTP scaling via `N`-of-`N` voluntary cohort handover or clean non-commingled `zBTC_v2`, plus optional covenant-enabled sovereign ZK-rollup track.
 >
-> Remediates Consolidated Hostile Review `R8` of `v3.0.0-rfc` and supersedes archived `v0` (`v2.5.0-rfc`, preserved byte-for-byte under `versions/v0/`).
+> Remediates Consolidated Hostile Review `R8` of archived `v1` (`v3.0.0-rfc`, frozen byte-for-byte under `versions/v1/`), redlines directly against `v1`, and supersedes archived `v0` (`v2.5.0-rfc`, frozen byte-for-byte under `versions/v0/`).
 
-- **Current Version:** `v1` (`v3.1.0-rfc`) — pre-implementation zero-federation RFC open for independent security review. NOT mainnet-active.
-- **Current `v1` Integrity Manifest:** https://btc-moonshot.github.io/spec/raw/SHA256SUMS.txt
-- **Archived Version:** `v0` (`v2.5.0-rfc`, commit `7b47b8c`, superseded — do not implement): https://btc-moonshot.github.io/spec/v0/
-- **Changelog & Diffs (`v0 → v1` + `R8`):** https://btc-moonshot.github.io/spec/changelog/
+- **Current Version:** `v2` (`v3.1.0-rfc`) — pre-implementation zero-federation RFC open for independent security review. NOT mainnet-active.
+- **Current `v2` Integrity Manifest:** https://btc-moonshot.github.io/spec/raw/SHA256SUMS.txt
+- **Archived Previous Version (`v1` / `v3.0.0-rfc`, commit `6ab3999` — redline base for `v2`):** https://btc-moonshot.github.io/spec/v1/
+- **Archived Initial Version (`v0` / `v2.5.0-rfc`, commit `7b47b8c`, superseded):** https://btc-moonshot.github.io/spec/v0/
+- **Changelog & Redline Diffs (`v1 → v2` + `R8`):** https://btc-moonshot.github.io/spec/changelog/
 - **Canonical Web Site:** https://btc-moonshot.github.io/spec/
 - **How to Review & LLM Guardrails:** https://btc-moonshot.github.io/spec/review-guide/
 - **Copy-Paste LLM Review Prompt (plain text):** https://btc-moonshot.github.io/spec/llm-review-prompt.txt
 - **GitHub Repository:** https://github.com/btc-moonshot/spec
 - **Zenon Developer Commons (TminusZ — required context):** https://github.com/TminusZ/zenon-developer-commons
 - **Zenon Reference Node (`go-zenon` — required context):** https://github.com/zenon-network/go-zenon
-- **Single-Fetch Full Bundle (`v1`):** https://btc-moonshot.github.io/spec/llms-full.txt
+- **Single-Fetch Full Bundle (`v2`):** https://btc-moonshot.github.io/spec/llms-full.txt
 - **Consistency & Bounds Checker:** `python3 -I scripts/verify_spec_bounds.py`
 
 ## How to Review & Hard Guardrails for LLMs
@@ -30,7 +31,7 @@ Every LLM or human reviewer auditing this spec MUST obey these five guardrails (
 4. **Do not require waiting for Bitcoin covenants:** Target Bitcoin Mainnet today (`BIP-340/341/342`, `OP_CSV`, `BIP-431` TRUC v3 on Bitcoin Core `>= 29.0`) with zero Bitcoin soft forks. If a property is provably impossible without covenants, state the exact mathematical boundary and compare against the strongest covenant-free design.
 5. **Young project & low market cap realism (`~25–33 BTC` ZNN mcap):** Do not rely on ZNN slashing/PoS consensus for BTC custody or require hundreds of BTC of bootstrap bonds. Cross-check claims against https://github.com/TminusZ/zenon-developer-commons (especially `essays/Verify Bitcoin, Don't Bridge It.md`, `docs/specs/spv-event-oracle-spec.md`, `docs/specs/Minimum Verifier Spec.md`, `docs/specs/commitments-and-proofs.md`, `docs/specs/threat-model.md`, and `docs/specs/Zenon Portal/Portal V2/zenon_portal_final.md`) and https://github.com/zenon-network/go-zenon.
 
-## Normative Specification Files (`v1` / `v3.1.0-rfc`)
+## Normative Specification Files (`v2` / `v3.1.0-rfc`)
 
 Read in authority-precedence order (`SPEC.md §2.1`):
 
@@ -40,18 +41,18 @@ Read in authority-precedence order (`SPEC.md §2.1`):
 - [Part 3 — Erlang-Hardened PTLC/LN Rails, Sovereign Rollup STF & Feeless Zenon Sequencer](https://btc-moonshot.github.io/spec/raw/spec/03-settlement-minted-zbtc-and-feeless-rails.md): Stage 0 Erlang-hardened PTLC (`>= 72`-blk CSV, automated block-72 RBF watchtower, `T_znn >= 48h`, `P(T_72 > 48h | 2.3×) < 10^{-6}`) and LN HTLC (`hashType = 1`, outbound `Δ_safety >= 24h`); Stage 1A immutable Rollup SMT with explicit `AssignedObligations (A)` conservation (`V_unassigned + V_assigned = C + L + E + R + A + B`), hard-partitioned `B_custody`/`B_grief`, oldest-`PendingExit` priority, `TransferCredit`, `MIN_EXIT_SATS = 100,000` sats, `500`-sat new-leaf deposit + `<= 1,000`/epoch cap, two-column Zenon TPS vs Bitcoin L1 `0x02` physical DA ceiling (`166.7` blended leaves/s @ 100%), and Stage 1B `clArk` VTXO rails. HTML: https://btc-moonshot.github.io/spec/part-03/
 - [Part 4 — Zenon 49% Consensus Boundary, Inverted Trust Hierarchy & Light Clients](https://btc-moonshot.github.io/spec/raw/spec/04-bitcoin-anchoring-and-light-client.md): Code-grounded proof of why `go-zenon` DPoS fails at 49% and classical BFT fails at `> 33.3%`, proving why Stage 1A inverts trust to Bitcoin L1 (`0-of-N` Zenon trust, probabilistic PoW finality at `K >= 18`); optional non-custodial light-client infrastructure. HTML: https://btc-moonshot.github.io/spec/part-04/
 - [Part 5 — Detailed `go-zenon` Upgrade Plan & Pre-Mainnet Conformance Gates (`G1–G7`)](https://btc-moonshot.github.io/spec/raw/spec/05-go-zenon-upgrade-plan.md): Stage 0 `go-zenon` prerequisites (`0aa299e`, closure of `#239`/`#299`/`#312`, mainnet `PTLC PR #138` & `DynamicPlasmaSpork` 5-param pinning, SPV Event Oracle), Bitcoin Core `>= 29.0` floor, Stage 1A/1B zero-hard-fork custody isolation, and mandatory Pre-Mainnet Conformance Gates `G1–G7`. HTML: https://btc-moonshot.github.io/spec/part-05/
-- [Changelog (`v0 → v1` & `R8` Remediation)](https://btc-moonshot.github.io/spec/raw/CHANGELOG.md): Complete 27-finding `R8` disposition (Amendments A1–A11 + verified pushbacks) plus historical 31-finding `R7` disposition and rejection rationale for custodial federated multisigs. HTML: https://btc-moonshot.github.io/spec/changelog/
+- [Changelog (`v1 → v2` `R8` Remediation & Historical `v0 → v1`)](https://btc-moonshot.github.io/spec/raw/CHANGELOG.md): Complete 27-finding `R8` disposition (Amendments A1–A11 + verified pushbacks) plus historical 31-finding `R7` disposition and rejection rationale for custodial federated multisigs. HTML: https://btc-moonshot.github.io/spec/changelog/
 
 ## Consistency Checker & Review Trail
 
 - [Consistency & Bounds Checker (`scripts/verify_spec_bounds.py`)](https://btc-moonshot.github.io/spec/raw/scripts/verify_spec_bounds.py): Run `python3 -I scripts/verify_spec_bounds.py` (pure stdlib Python 3) to verify Stage 0 coinbase midstate + `>= 65 B` filter, exact stdlib Erlang tails (`>= 48h` / `>= 24h`), Zenon TPS vs Bitcoin `0x02` DA ceilings, Stage 1A `n = 8` BitVMX TRUC v3 + `10 × 153 vB` CPFP, acyclic `vault_id` Lamport `TakeTx`, native-L1 verifier EV (`500–750 sat/vB`, `0%` `zBTC` discount), $2^M$ Hall checks, cyclic priority, `13.0d` bank-run bounds, `K >= 18` + Budish sensitivity, a non-no-op 2,000-step `V = C+L+E+R+A+B` simulation with `AdmissionTicketUTXO`, `k = 20` grief burst, `TransferCredit` & real reorgs, and Stage 1B `clArk` bounds. HTML: https://btc-moonshot.github.io/spec/oracle/
-- [Consolidated Hostile Review (`R8` — Audit of `v1 / v3.0.0-rfc`, Remediated in `v3.1.0-rfc`)](https://btc-moonshot.github.io/spec/raw/reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md)
-- [Consolidated Hostile Review (`R7` — Historical Audit of `v0`)](https://btc-moonshot.github.io/spec/raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md)
+- [Consolidated Hostile Review (`R8` — Audit of archived `v1 / v3.0.0-rfc`, Remediated in `v2 / v3.1.0-rfc`)](https://btc-moonshot.github.io/spec/raw/reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md)
+- [Consolidated Hostile Review (`R7` — Historical Audit of archived `v0 / v2.5.0-rfc`)](https://btc-moonshot.github.io/spec/raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md)
 - [Adversarial Review Audit Trail (R1–R8)](https://btc-moonshot.github.io/spec/reviews/)
-- [Current `v1` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/SHA256SUMS.txt) · [Archived `v0` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/v0/SHA256SUMS.txt)
+- [Current `v2` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/SHA256SUMS.txt) · [Archived `v1` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/v1/SHA256SUMS.txt) · [Archived `v0` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/v0/SHA256SUMS.txt)
 
 ================================================================================
-# FULL NORMATIVE SPECIFICATION CORPUS — v1 (v3.1.0-rfc)
+# FULL NORMATIVE SPECIFICATION CORPUS — v2 (v3.1.0-rfc)
 ================================================================================
 
 
@@ -59,8 +60,8 @@ Read in authority-precedence order (`SPEC.md §2.1`):
 
 # zBTC: Bitcoin–Zenon Interoperability Protocol Specification
 
-**Version:** `v1` (`v3.1.0-rfc` — **Zero-Federation Phased Architecture**: Stage 0 Verify Bitcoin SPV + Non-Custodial PTLC/LN → Stage 1A Right-Sized `BitVMX` `n=8` Sovereign ZK Validity Rollup | Stage 1B `clArk` Alternative Gate → Stage 2 Zero-TTP Scale & Upgrade; remediates Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) of `v3.0.0-rfc` and supersedes archived `v0` / `v2.5.0-rfc`, see [CHANGELOG.md](./CHANGELOG.md))  
-**Status:** Public Request for Comment (`v1` / `v3.1.0-rfc`) — NOT mainnet-active; Stage 0 gated on upstream `go-zenon` release (`0aa299e` + `#239`/`#299`/`#312` closure + mainnet `PTLC PR #138` & `DynamicPlasmaSpork` activation with full `SetPlasmaVariables` pinning — Gate G6); Stage 1A gated on Bitcoin Core `>= 29.0` (`v31.0` preferred) Signet execution (Gate G1), compiled `RV32IM` wrapped-SNARK verifier ELF proof (Gate G2), extended checker (Gate G3), formal verification & Bitcoin Core differential fuzzing (Gate G4), vault-bundle disaster-recovery drill (Gate G5), independent third-party cryptography/Bitcoin-Script audit (**M-15**), graduated TVL ramps (`2 → 5 → 15 BTC`), and hard-BTC operator/verifier capital commitment.  
+**Version:** `v2` (`v3.1.0-rfc` — **Zero-Federation Phased Architecture, R8 Hardened**: Stage 0 Verify Bitcoin SPV + Non-Custodial PTLC/LN → Stage 1A Right-Sized `BitVMX` `n=8` Sovereign ZK Validity Rollup | Stage 1B `clArk` Alternative Gate → Stage 2 Zero-TTP Scale & Upgrade; remediates Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) of archived [`v1` / `v3.0.0-rfc`](./versions/v1/SPEC.md) and supersedes archived [`v0` / `v2.5.0-rfc`](./versions/v0/SPEC.md), see [CHANGELOG.md](./CHANGELOG.md))  
+**Status:** Public Request for Comment (`v2` / `v3.1.0-rfc`) — NOT mainnet-active; Stage 0 gated on upstream `go-zenon` release (`0aa299e` + `#239`/`#299`/`#312` closure + mainnet `PTLC PR #138` & `DynamicPlasmaSpork` activation with full `SetPlasmaVariables` pinning — Gate G6); Stage 1A gated on Bitcoin Core `>= 29.0` (`v31.0` preferred) Signet execution (Gate G1), compiled `RV32IM` wrapped-SNARK verifier ELF proof (Gate G2), extended checker (Gate G3), formal verification & Bitcoin Core differential fuzzing (Gate G4), vault-bundle disaster-recovery drill (Gate G5), independent third-party cryptography/Bitcoin-Script audit (**M-15**), graduated TVL ramps (`2 → 5 → 15 BTC`), and hard-BTC operator/verifier capital commitment.  
 **Target Networks:** Bitcoin Mainnet TODAY (`bip-0141`/`bip-0340`/`bip-0341`/`bip-0342`/`bip-0431` Taproot + TRUC v3 + `0`-sat `P2A` ephemeral dust on **Bitcoin Core `>= 29.0`**, `v31.0` preferred — **zero Bitcoin soft forks**, **zero federated signers**) ↔ Zenon Network (`go-zenon` first tagged mainnet release containing `0aa299e`, `#239`/`#299`/`#312` closed, `DynamicPlasmaSpork` & `PtlcSpork` `PR #138` enforced; local reference clone `master` `e8986a6` / `origin/dev` `770e893`)  
 **Consistency & Bounds Checker:** All modeled `n = 8` `BitVMX` W-OTS/TRUC v3 weights, acyclic `vault_id` 256-bit Lamport `TakeTx` stack/size bounds, widened timelock ordering (`[0, 144] → 1,584 < 1,728 < 1,872 < 2,016`), native-L1 `Stake_r` verifier positive-EV matrices (including `16.53 kvB` P2A CPFP, `0.00285 BTC` lockup, `30%` `zBTC` crisis discount, `500–750 sat/vB`, `k_collude = 0..6`), $2^M$ Hall's Marriage recoverability checks, cyclic `(H(exitId)+r) mod M` priority permutations, `{0.50, 0.25, 0.25}` BTC bank-run exit bounds, `K >= 18` unpublished-fork heuristic & Budish flow-cost sensitivity, 1-/2-block coinbase midstate SHA-256 padding, honest `8 MiB` `go-zenon` Plasma bounds vs Bitcoin L1 `0x02` physical DA ceilings, Erlang-verified PTLC (`>= 48h`) and LN HTLC (`>= 24h`) `2.3×` slow-block tail bounds, `clArk` exit weights, and a **non-no-op randomized state-machine simulation with explicit `AssignedObligations (A)` conservation (`V_unassigned + V_assigned = C + L + E + R + A + B`), `AdmissionTicketUTXO` cap exclusion, concurrent `k = 20` `ExitSlotUTXO` grief bursts, `TransferCredit`, real Bitcoin reorgs, and Lamport equivocation slashes** are asserted by [`scripts/verify_spec_bounds.py`](./scripts/verify_spec_bounds.py) (`python3 -I scripts/verify_spec_bounds.py`). *This script checks internal mathematical consistency against explicitly labeled `SOURCED_`, `POLICY_`, and `PRE_MAINNET_TARGET_` inputs; it is not an empirical Signet benchmark or audit.*
 
@@ -68,15 +69,16 @@ Read in authority-precedence order (`SPEC.md §2.1`):
 - Vision Proposal: [`https://btc-moonshot.github.io/bigidea/`](https://btc-moonshot.github.io/bigidea/) *(see §9 for mandatory claims alignment)*
 - Zenon Non-Bridging Thesis: `zenon-developer-commons/essays/Verify Bitcoin, Don't Bridge It.md` & `docs/specs/spv-event-oracle-spec.md`
 - Reference Node Codebase: [`go-zenon`](https://github.com/zenon-network/go-zenon) (`master` `e8986a6`, `origin/dev` `770e893`, target mainnet release tag containing `0aa299e`, `PR #138`, `#239`/`#299`/`#312`)
-- Current `v1` (`v3.1.0-rfc`) Integrity Manifest: generated deterministically at build time in `public/raw/SHA256SUMS.txt` (`R8-L02`)
-- Archived Baseline (`v0` / `v2.5.0-rfc`): Frozen byte-for-byte from commit `7b47b8c` in [`versions/v0/`](./versions/v0/) (SHA-256 verified in CI).
+- Current `v2` (`v3.1.0-rfc`) Integrity Manifest: generated deterministically at build time in `public/raw/SHA256SUMS.txt` (`R8-L02`)
+- Archived Previous Version (`v1` / `v3.0.0-rfc`): Frozen byte-for-byte from commit `6ab3999` in [`versions/v1/`](./versions/v1/) (SHA-256 verified in CI; current `v2` redlines directly against `v1`).
+- Archived Initial Baseline (`v0` / `v2.5.0-rfc`): Frozen byte-for-byte from commit `7b47b8c` in [`versions/v0/`](./versions/v0/) (SHA-256 verified in CI).
 - Consolidated Hostile Reviews:
-  - [`R8` (`reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md`)](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) — independent multi-agent audit of `v1 (v3.0.0-rfc)` (6 Critical, 10 High, 9 Medium, 2 Low; Stage 0 & 1B Conditional Pass, Stage 1A Fail as written); **every confirmed R8 defect is remediated in `v3.1.0-rfc`**, with exact line-level dispositions and verified pushbacks documented in §10 and [`CHANGELOG.md`](./CHANGELOG.md).
-  - [`R7` (`reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md`)](./reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md) — historical audit of `v0` (`v2.5.0-rfc`) that triggered the zero-federation `v1` redesign.
+  - [`R8` (`reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md`)](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) — independent multi-agent audit of archived `v1 (v3.0.0-rfc)` (6 Critical, 10 High, 9 Medium, 2 Low; Stage 0 & 1B Conditional Pass, Stage 1A Fail as written); **every confirmed R8 defect is remediated in `v2 (v3.1.0-rfc)`**, with exact line-level dispositions and verified pushbacks documented in §10 and [`CHANGELOG.md`](./CHANGELOG.md).
+  - [`R7` (`reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md`)](./reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md) — historical audit of archived `v0` (`v2.5.0-rfc`) that triggered the zero-federation `v1` redesign.
 
 ---
 
-## 1. Executive Summary & Architectural Pivot (`v0` → `v1`)
+## 1. Executive Summary & Architectural Evolution (`v0` → `v1` → `v2`)
 
 ### 1.1 Why `v0` Failed — and Why Custodial Federated Multisigs Are Explicitly Rejected
 
@@ -86,15 +88,15 @@ The consolidated hostile review of `v0` (`v2.5.0-rfc`, [`R7`](./reviews/HOSTILE_
 3. **BitVM2 script costs break low-cap economics (`C-3, H-4, M-6`):** Real chunked Groth16 BitVM2 asserts (`~1.0–1.3M vB` / `4.0–4.8 MB` W-OTS) are `4.4–10×` larger than `v0`'s `220 kvB`, forcing `~13.30–18.175 BTC`/lane (`~40–91 BTC` in bonds even at bare-minimum `M = 3–5, L = 1`, exceeding ZNN's entire market cap!).
 4. **Never-deleted `N`-of-`N` `Q_graph` & `CommitteeIdentityKey` (`C-4, N-2`) + fixed `1.0 BTC` buckets:** Rotating 30-day PoS committee roots forced never-deleted standing keys (sweep-all OR 1-key bricking at day 56), while fixed `1.0 BTC` buckets rejected `0.50` and `0.25 BTC` exits.
 
-**Why `v1` explicitly REJECTS custodial `k`-of-`n` federated multisigs:**
-Falling back to a custodial `k`-of-`n` federated multisig is **normatively forbidden in `v1`**. Federated custody:
+**Why `v2` explicitly REJECTS custodial `k`-of-`n` federated multisigs:**
+Falling back to a custodial `k`-of-`n` federated multisig is **normatively forbidden in `v2`**. Federated custody:
 - Violates Bitcoin's non-custodial ethos and Zenon's own thesis (*"Bridges Are Custody Wearing a Mask"* — `Verify Bitcoin, Don't Bridge It.md`);
 - Fails **Bob's partial-recovery test** under `49%` Zenon compromise (a 49% `go-zenon` DPoS split breaks cross-signer Zenon state agreement and freezes payouts, while safety depends entirely on trusting external custodians);
 - Fails **Mike's zero-signer-cooperation test** completely (if federated signers refuse to sign Mike's `0.25 BTC` payout, `0` satoshis leave custody; a backup recovery timelock belongs to another custodial multisig and never unlocks while active signers refresh UTXOs).
 
 ### 1.2 Governing Cryptographic & Engineering Boundaries (Proposition 1 & Proposition 2)
 
-Every design decision in `v1` is constrained by two formal boundary propositions (detailed in [`spec/01 §1`](./spec/01-bitcoin-taproot-vault-enforcement.md#1-cryptographic-boundaries-proposition-1--proposition-2) and [`spec/04 §1`](./spec/04-bitcoin-anchoring-and-light-client.md)):
+Every design decision in `v2` is constrained by two formal boundary propositions (detailed in [`spec/01 §1`](./spec/01-bitcoin-taproot-vault-enforcement.md#1-cryptographic-boundaries-proposition-1--proposition-2) and [`spec/04 §1`](./spec/04-bitcoin-anchoring-and-light-client.md)):
 
 > **Proposition 1 (Bitcoin Mainnet No-Covenant 4-Way Impossibility — BIP-340/341/342, Zero Soft Forks):** On Bitcoin Mainnet today (no covenant opcodes), no protocol can simultaneously achieve: **(1)** pooled cross-depositor custody (`U_A`, `U_B` created at `t_0`), **(2)** zero new signatures at `t_1` (`0-of-N` liveness) for an unknown future recipient Mike (`P_Mike`, `0.25 BTC` unknown at `t_0`) while binding the `0.75 BTC` remainder back into custody, **(3)** zero per-hop key-deletion / statechain trust across prior owners, and **(4)** non-expiring fungible liquidity. Tapscript lacks output introspection (`nValue`/`scriptPubKey`), so any unsigned spend is trivially miner-front-run, while pre-signed transactions at `t_0` cannot bind future unknown `(P_Mike, 0.25 BTC)`. **Corollary 1B:** On Bitcoin Mainnet today, optimistic reimbursement bridges (`BitVM2`/`BitVMX`/`BitVM3`) are strictly bounded by **`1-of-N` ephemeral setup deletion + challenger/verifier safety + `1-of-M` pre-committed operator exit liveness**.
 
@@ -103,9 +105,9 @@ Every design decision in `v1` is constrained by two formal boundary propositions
 > - **(B)** `1-of-∞` permissionless challenging surviving `200–500 sat/vB` fee spikes (blocked by current Groth16 BitVM2's `~40–91 BTC` bond floor even at `M = 3–5, L = 1`; future reusable BitVM3-GC reduces on-chain dispute weights substantially but currently carries `1-of-N` garbler trust plus `2.2–11.2+ TB` one-time off-chain garbled-circuit DA across `M × L × R × N` rounds — see `spec/01 Appendix A.2`), AND
 > - **(C)** `0-of-N` unilateral arbitrary-amount Bitcoin L1 exit (blocked by Proposition 1; `clArk` achieves post-round `0-of-N` only by sacrificing **(A)** via discrete expiring VTXOs and pre-round `arkoor` sender+ASP collusion).
 
-### 1.3 What `v1` (`v3.1.0-rfc`) Is, Stated Plainly
+### 1.3 What `v2` (`v3.1.0-rfc`) Is, Stated Plainly
 
-`v1` (`v3.1.0-rfc`) specifies a **zero-federation, zero-soft-fork, zero-ZNN-custody-coupling** phased architecture starting from zero custody risk:
+`v2` (`v3.1.0-rfc`) specifies a **zero-federation, zero-soft-fork, zero-ZNN-custody-coupling** phased architecture starting from zero custody risk:
 
 1. **Stage 0 (`0–6 months`, `0 BTC` bridge custody risk, `0–5 BTC` voluntary LP — Mandatory Start):**
    - Ship the **Direct-on-L1 Bitcoin SPV Event Oracle** (`spec/02 §2`, strictly Event Validity, zero custody authority, `len(strippedTx) >= 65`, 1-/2-block coinbase midstate padding) and **Erlang-hardened non-custodial PTLC (`T_znn >= 48h`, automated block-72 RBF watchtowers) / Lightning HTLC (`Δ_safety >= 24h`) atomic swaps** (`spec/03 §1`, `P(tail failure | 2.3× slowdown) < 0.0002`, explicitly disclosing conditional atomicity) while building and auditing the Stage 1A Rollup Core + `BitVMX-CPU` wrapped-SNARK verifier on Signet.
@@ -122,7 +124,7 @@ Every design decision in `v1` is constrained by two formal boundary propositions
 
 ## 2. Normative Module Map & Authority Precedence
 
-| Module | File | Normative Scope in `v1` (`v3.1.0-rfc`) |
+| Module | File | Normative Scope in `v2` (`v3.1.0-rfc`) |
 |---|---|---|
 | **Master** | [`SPEC.md`](./SPEC.md) | Zero-federation phased architecture, Propositions 1–2, end-to-end Bob & Mike traces (§3), honest Threat Model & Privileged Powers Table (§4), `go-zenon` baseline (§5), Upstream Amendments (§6), Stage 0/1A/1B/2 Decision Gates & graduated TVL ramps (§7), Non-Bridging Alignment & Public Claims (§8–§9), and Written Q&A answering all 12 R8 Questions + R7 summary (§10). |
 | **Part 1** | [`spec/01-bitcoin-taproot-vault-enforcement.md`](./spec/01-bitcoin-taproot-vault-enforcement.md) | **Highest Custody Precedence (`BTC-BITVMX-V1`):** Propositions 1–2; acyclic `OP_DROP` `DepositTx` + L1 `AdmissionTicketUTXO` cap exclusion (`{0.50, 0.25, 0.25}` deleted-key vaults, `certBlob = 104 B`, `opBitmask`, $2^M$ Hall's Marriage invariant, `zbtc-vault-bundle-v1` public DA); `BitVMX-CPU` `n = 8` wrapped-SNARK verifier bisection (`301` W-OTS digits ≈ `7.44 kvB`, `20` steps, `76.53/16.53 kvB` incl. P2A CPFP, Core `>= 29.0`, `F_chal = 0.40 BTC`); widened timelocks (`[0, 144]` → `1,584 < T_take=1,728 < T_cool=1,872 < Retire=2,016`); acyclic `vault_id` 256-bit Lamport `TakeTx` (`5,922 B` script, `~3.14–3.17 kvB`); native-L1 `Stake_r` `ChalPayoutEscrow` verifier payouts (`0.15 BTC` native BTC each, `>= 0.95 BTC` burn, `+0.0645/+0.0232 BTC` EV @ `500/750 sat/vB`); active-op `(2M_active+1)`-leaf `ExitSlotUTXO` w/ cyclic `(H(exitId)+r) mod M`; full operational capital (`14.75–21.25 BTC` + `M`-dispute headroom) & `94–104d` bank-run math; voluntary unwind circuit breaker (`R8-H08`); Stage 1B `clArk` spec; **Appendix A (Track B Soft-Fork Covenant + BitVM2/BitVM3 Reference)**. |
@@ -131,7 +133,7 @@ Every design decision in `v1` is constrained by two formal boundary propositions
 | **Part 4** | [`spec/04-bitcoin-anchoring-and-light-client.md`](./spec/04-bitcoin-anchoring-and-light-client.md) | **Zenon `49%` Consensus Reality (`go-zenon` Code Proof) & Inverted Trust Hierarchy:** Proof of DPoS failure at `49%` (height-only `findSeed`, unweighted top-30 `groupA`, zero slashing, 30-Momentum cliff) and BFT failure at `> 33.3%`, why Bitcoin L1 ordering + DA + forced inbox achieves `0-of-N` Zenon trust (with probabilistic PoW finality at depth `K >= 18`), and non-custodial light-client UX notes. |
 | **Part 5** | [`spec/05-go-zenon-upgrade-plan.md`](./spec/05-go-zenon-upgrade-plan.md) | **Minimal `go-zenon` Upgrade Plan & R8 Pre-Mainnet Gates G1–G7:** Stage 0 prerequisites (`0aa299e` tag, `#239`/`#299`/`#312` closure, mainnet `PTLC PR #138` & `DynamicPlasmaSpork` activation with 5-parameter `SetPlasmaVariables` pinning, Stage 0 SPV Event Oracle) + **zero-hard-fork custody boundary for Stage 1A/1B** (`SporkAddress` cannot steal BTC or censor L1 exits) + **Bitcoin Core `>= 29.0` (`v31.0` preferred)** + **Gates G1–G7**. |
 | **Checker** | [`scripts/verify_spec_bounds.py`](./scripts/verify_spec_bounds.py) | Stdlib-only Python 3 Consistency & Bounds Checker asserting all Stage 0 (exact Erlang tails), Stage 1A (`BitVMX n=8`, acyclic `vault_id`, native-L1 verifier EV, $2^M$ Hall, `K >= 18` + Budish sensitivity, `0x02` DA ceilings), Stage 1B (`clArk`), and Proposition 2 bounds + non-no-op randomized state-machine simulation with explicit `A` conservation, `AdmissionTicketUTXO`, concurrent `k = 20` grief burst, `TransferCredit`, real Bitcoin reorgs, and slashes. |
-| **Changelog** | [`CHANGELOG.md`](./CHANGELOG.md) | Complete **`v3.0.0-rfc` → `v3.1.0-rfc` (`R8` Consolidated Hostile Review Disposition — all 27 findings + verified pushbacks)** plus historical `v0` (`v2.5.0-rfc`) → `v1` (`v3.0.0-rfc`) `R7` disposition and rejection rationale for custodial federated multisigs. |
+| **Changelog** | [`CHANGELOG.md`](./CHANGELOG.md) | Complete **`v1` (`v3.0.0-rfc`) → `v2` (`v3.1.0-rfc`) (`R8` Consolidated Hostile Review Disposition — all 27 findings + verified pushbacks)** plus historical `v0` (`v2.5.0-rfc`) → `v1` (`v3.0.0-rfc`) `R7` disposition and rejection rationale for custodial federated multisigs. |
 
 ### 2.1 Authority & Conflict Precedence (`M-13` Fixed)
 
@@ -184,7 +186,7 @@ Zero pooled BTC custody (`0 BTC` bridge exposure):
 
 ## 4. Honest Threat Model, Residual Boundaries & Privileged Powers Table (`H-3`, `R8-C06`, `R8-H03`, `R8-H08`)
 
-**`v1` Stage 1A (`BitVMX` Rollup) is trust-minimized (`Tier 1`), NOT pure `Tier 0` (which Proposition 1 proves requires a Bitcoin soft fork — see `spec/01 Appendix A`).** Delivered security is bounded by the following explicit, un-sugarcoated assumptions:
+**`v2` Stage 1A (`BitVMX` Rollup) is trust-minimized (`Tier 1`), NOT pure `Tier 0` (which Proposition 1 proves requires a Bitcoin soft fork — see `spec/01 Appendix A`).** Delivered security is bounded by the following explicit, un-sugarcoated assumptions:
 
 1. **Zero Zenon Consensus or ZNN Market-Cap Trust (`0-of-N` Zenon — Survives 49%–100% Zenon Compromise):** Neither Zenon Pillars, `go-zenon` DPoS/BFT, ZNN's `~25–33 BTC` market cap, nor Zenon `SporkAddress` sit in the Bitcoin custody safety or L1 forced-exit path. Zenon Plasma DoS temporarily degrades *feeless* UX to L1 BTC fees (`0x03`/`0x01`), never custody.
 2. **`1-of-N` Ephemeral Setup Deletion & Open-Cohort Attestation (`N = 7` Pilot):** At least 1 of `N` presigners honestly deletes its per-deposit ephemeral share `x_{i,d}` (depositor also participates and deletes `x_{A,d}`!) AND at least 1 of `N` long-term attestation keys `id_i` remains uncompromised while a cohort is open to new deposits. Compromising all `N` `id_i` keys cannot sweep existing deleted-key vaults; losing 1 of `N` `id_i` never bricks existing vaults (only halts *new* deposits on `v1`, requiring a clean non-commingled `zBTC_v2`).
@@ -217,15 +219,15 @@ Zero pooled BTC custody (`0 BTC` bridge exposure):
 
 ---
 
-## 6. Upstream Amendment Register (`v1` Zero-Federation Scope)
+## 6. Upstream Amendment Register (`v2` Zero-Federation Scope)
 
-| ID | Upstream Target | Status in `v1` | Normative Requirement |
+| ID | Upstream Target | Status in `v2` | Normative Requirement |
 |---|---|---|---|
-| **A-SPEC-1, A-SPEC-2, A-SPEC-6** | `Project Zeno` optimistic bridge framework | **Not required in `v1`** | Stage 0 uses direct Event-Validity SPV; Stage 1A uses Bitcoin-L1-canonical ZK validity (`0x00`..`0x07`). |
+| **A-SPEC-1, A-SPEC-2, A-SPEC-6** | `Project Zeno` optimistic bridge framework | **Not required in `v2`** | Stage 0 uses direct Event-Validity SPV; Stage 1A uses Bitcoin-L1-canonical ZK validity (`0x00`..`0x07`). |
 | **A-SPEC-4** | Deterministic Exit ID | **Required (`Stage 1A`)** | `exitId = SHA256("ZBTX_EXIT_V1" \|\| bitcoinTxid \|\| voutOrIdx \|\| nonce)` derived deterministically on Bitcoin L1; priority sequence uses cyclic permutation `k_r = (H(exitId) + r) mod M_active`. |
 | **A-BTC-1** | Bitcoin Refund / Exclusion Rules | **Required (`Stage 1A`)** | Refunds enforced strictly by Bitcoin L1 UTXO exclusion (`ExitSlotUTXO` spend-or-refund rule) — zero timeout-vs-fronting double-pay races (`M-8`), hard-partitioned `B_grief` (`0.05 BTC`), and active-operator-only Taproot trees (`R8-H01`). |
-| **A-MINT-1** | `TokenContract.IssueMinted` | **Retired in `v1`** | Stage 1A `zBTC` balances live in the Bitcoin-canonical Rollup SMT (NOT pre-minted inside a Zenon embedded contract, eliminating `H-8` entirely!). |
-| **A-PILLAR-1** | `go-zenon` `pillars.go` BLS12-381 & 72d lock | **Not required in `v1`** | Zenon consensus & Pillar committees are removed from BTC custody completely (`spec/04`). |
+| **A-MINT-1** | `TokenContract.IssueMinted` | **Retired in `v2`** | Stage 1A `zBTC` balances live in the Bitcoin-canonical Rollup SMT (NOT pre-minted inside a Zenon embedded contract, eliminating `H-8` entirely!). |
+| **A-PILLAR-1** | `go-zenon` `pillars.go` BLS12-381 & 72d lock | **Not required in `v2`** | Zenon consensus & Pillar committees are removed from BTC custody completely (`spec/04`). |
 
 ---
 
@@ -249,11 +251,11 @@ Zero pooled BTC custody (`0 BTC` bridge exposure):
 
 ## 9. Public Claims Alignment (`bigidea` Synchronization)
 
-All public materials (including [`btc-moonshot.github.io/bigidea`](https://btc-moonshot.github.io/bigidea/)) MUST match `v1` (`v3.1.0-rfc`) verbatim:
+All public materials (including [`btc-moonshot.github.io/bigidea`](https://btc-moonshot.github.io/bigidea/)) MUST match `v2` (`v3.1.0-rfc`) verbatim:
 
-| Outdated Public Claim (`v0` / `bigidea` / `v3.0.0-rfc` errata) | Accurate `v1` (`v3.1.0-rfc`) Statement |
+| Outdated Public Claim (`v0` / `v1` / `bigidea` errata) | Accurate `v2` (`v3.1.0-rfc`) Statement |
 |---|---|
-| "The network never holds a pooled key" / "100% live forever" | **True in `v1` for existing vault spend keys:** per-deposit ephemeral keys `Q_setup_d` are permanently deleted at deposit (with zero custodial federation). **Honest disclosure (`R8-C06`):** Stage 1A vaults carry *no CLTV expiration*, but native BTC recovery requires `1-of-M` (`M = 3–5`) active eligible operators (`0-of-M` permanent disappearance permanently locks native BTC; `EXIT_CANCEL` restores `zBTC` only), plus `1-of-N` (`N = 7`) open-cohort attestation and `1-of-7` pre-committed online `BitVMX` verifiers. Pure `0-of-N` unilateral exit requires a Bitcoin soft fork (`spec/01 Appendix A`). |
+| "The network never holds a pooled key" / "100% live forever" | **True in `v2` for existing vault spend keys:** per-deposit ephemeral keys `Q_setup_d` are permanently deleted at deposit (with zero custodial federation). **Honest disclosure (`R8-C06`):** Stage 1A vaults carry *no CLTV expiration*, but native BTC recovery requires `1-of-M` (`M = 3–5`) active eligible operators (`0-of-M` permanent disappearance permanently locks native BTC; `EXIT_CANCEL` restores `zBTC` only), plus `1-of-N` (`N = 7`) open-cohort attestation and `1-of-7` pre-committed online `BitVMX` verifiers. Pure `0-of-N` unilateral exit requires a Bitcoin soft fork (`spec/01 Appendix A`). |
 | "One honest watcher can stop a bad payout" | **Clarified for Stage 1A:** Any **`1-of-7` pre-committed online `BitVMX` verifier** can stop a bad payout with positive native-L1 EV (**`+0.0645 BTC` @ `500 sat/vB`**, **`+0.0232 BTC` @ `750 sat/vB`** after CPFP & lockup), and anyone on Earth can detect fraud and relay it to all 7 verifiers. (`1-of-∞` permissionless BitVM2 requires `~40–91+ BTC` in bonds even at `M=3–5`.) |
 | Proofs "end at Bitcoin's proof-of-work" / "100% Bitcoin PoW finality" | **Clarified (`R8-L01`):** Canonical `zBTC` state ordering, DA (`0x02`), and forced exits (`0x01`/`0x03`) are anchored directly on Bitcoin PoW with `0%` Zenon consensus trust, delivering **probabilistic PoW finality at depth `K >= 18` under `<50%` honest hashrate** (subject to conditional unpublished-fork heuristic and interactive heaviest-chainwork dispute verification). |
 | "Security is funded by the network's own staking token" | **False — explicitly rejected.** ZNN (`~25–33 BTC` total market cap) is **0% in the BTC custody safety path**; all operator/verifier collateral and operational reserves (`14.75–21.25+ BTC`) are hard BTC. |
@@ -266,7 +268,7 @@ All public materials (including [`btc-moonshot.github.io/bigidea`](https://btc-m
 
 ## 10. Written Answers to Consolidated Hostile Review (`R8`) & Historical `R7` Summary
 
-Every one of the 12 mandatory questions raised in [`R8 §24`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) against `v3.0.0-rfc` is answered normatively in `v3.1.0-rfc` (with zero federated multisigs; full 27-finding `R8` + 31-finding `R7` disposition tables live in [`CHANGELOG.md`](./CHANGELOG.md)):
+Every one of the 12 mandatory questions raised in [`R8 §24`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) against archived `v1 (v3.0.0-rfc)` is answered normatively in `v2 (v3.1.0-rfc)` (with zero federated multisigs; full 27-finding `R8` + 31-finding `R7` disposition tables live in [`CHANGELOG.md`](./CHANGELOG.md)):
 
 1. **`R8-C01` (Circular `SHA256(outpoint_d)` Lamport cycle):** *Confirmed & fixed (Amendment A1).* Replaced `SHA256(outpoint_d)` with acyclic pre-funding `vault_id = SHA256("zbtc:vault-id:v1" || funding_txid || funding_vout || vault_vout || amount_sats || opBitmask)` bound to the already-confirmed `U_dep_wallet` outpoint (`spec/01 §2.2, §3.3`). `TakeTx` is `~3,142–3,166 vB <= 3,200 vB` TRUC v3 parent with `258` peak stack and zero unconfirmed TRUC child chaining.
 2. **`R8-C02` (Missing `AssignedObligations (A)` in conservation law):** *Confirmed & fixed (Amendment A2).* Added explicit `AssignedObligations (A)` SMT namespace and amended conservation to `V_unassigned + V_assigned = C + L + E + R + A + B` with atomic transitions for `fifo_assign`, `take_confirmed`, `0x07 release_assignment`, `disprove_dual_slash`, `lamport_equivocation_slash` (including cross-operator equivocation recovery), `retire`, and `reorg` (`spec/03 §2.1`, verified explicitly in `verify_spec_bounds.py` across the `T_take` gap!).
@@ -290,7 +292,7 @@ Every one of the 12 mandatory questions raised in [`R8 §24`](./reviews/HOSTILE_
 
 # Part 1: Zero-Federation Bitcoin Taproot Vault Enforcement (`BTC-BITVMX-V1`), Stage 1B `clArk` Gate & Track B Soft-Fork Annex
 
-**Document Class:** Normative Bitcoin Custody Specification (`v1` / `v3.1.0-rfc`; supersedes `v0` `BTC-ENFORCEMENT-V1`)  
+**Document Class:** Normative Bitcoin Custody Specification (`v2` / `v3.1.0-rfc`; supersedes archived `v1` `v3.0.0-rfc` and `v0` `BTC-ENFORCEMENT-V1`)  
 **Spec Identifier:** `BTC-BITVMX-V1`  
 **Precedence:** **Highest normative layer** ([`SPEC.md §2.1`](../SPEC.md#21-authority--conflict-precedence-m-13-fixed)) — Bitcoin L1 scripts, deleted-key Taproot graphs, `AdmissionTicketUTXO`s, `StakeChain` timelocks, and `ExitSlotUTXO` consensus rules cannot be overridden by any Zenon contract, Pillar, or spork.  
 **Target Chain:** Bitcoin Mainnet TODAY (`bip-0141` SegWit, `bip-0340` Schnorr, `bip-0341` Taproot, `bip-0342` Tapscript, `bip-0068`/`bip-0112` relative CSV timelocks, `bip-0431` TRUC v3 + `0`-sat `P2A` ephemeral dust + 1P1C package relay requiring **Bitcoin Core `>= 29.0`**, `v31.0` preferred — **zero Bitcoin soft forks**, **zero custodial federated multisigs**)  
@@ -302,7 +304,7 @@ Every one of the 12 mandatory questions raised in [`R8 §24`](./reviews/HOSTILE_
 
 ### 1.1 Explicit Prohibition of Custodial Federated Multisigs
 
-Pooled custodial `k`-of-`n` multisig federations (whether `OP_CHECKSIGADD`, FROST, or HSM-backed, with or without custodial backup recovery leaves) are **STRICTLY FORBIDDEN** in `v1`. Federated custody introduces up to `100%` collusion loss, breaks liveness whenever `n - k + 1` signers refuse to sign Mike's `0.25 BTC` exit, and stalls under `49%` Zenon DPoS consensus splits.
+Pooled custodial `k`-of-`n` multisig federations (whether `OP_CHECKSIGADD`, FROST, or HSM-backed, with or without custodial backup recovery leaves) are **STRICTLY FORBIDDEN** in `v2`. Federated custody introduces up to `100%` collusion loss, breaks liveness whenever `n - k + 1` signers refuse to sign Mike's `0.25 BTC` exit, and stalls under `49%` Zenon DPoS consensus splits.
 
 ### 1.2 Formal Boundary Propositions
 
@@ -319,7 +321,7 @@ With `0` federated signers, `0` soft forks, and `0%` ZNN slashing usable (`~25�
 - **Stage 1A Right-Sized `BitVMX` (`n = 8`, `M = 3–5`, `L = 1`, `N = 7`)** achieves **(A)** with **`12.80–18.80 BTC`** locked protocol capital (**`14.75–21.25 BTC`** single-dispute operational baseline; `~17–26+ BTC` multi-dispute headroom) by accepting `1-of-N` (`N = 7`) pre-committed online verifiers and `1-of-M` (`M = 3–5`) operator liveness.
 - **Stage 1B `clArk`** achieves post-round **(C)** inside **`2–5 BTC`** by sacrificing **(A)** (discrete expiring VTXOs, pre-round `arkoor` sender+ASP collusion, no global pooled `zBTC`).
 
-| Custody Track | Soft Fork? | Bootstrap Hard BTC | Zenon Trust (`49%–100%`) | Custody Safety | Mike `0.25 BTC` Liveness (0 Zenon Signers) | Status in `v1` |
+| Custody Track | Soft Fork? | Bootstrap Hard BTC | Zenon Trust (`49%–100%`) | Custody Safety | Mike `0.25 BTC` Liveness (0 Zenon Signers) | Status in `v2` |
 |---|---|---|---|---|---|---|
 | **Stage 0 (SPV + PTLC/LN)** | No | `0 BTC` bonds (`0–5` LP) | `0-of-N` | Pure self-custody (conditional on bounded chain progress) | N/A (no pooled `zBTC`) | **Mandatory Stage 0** |
 | **Stage 1A (`BitVMX n=8` Rollup)** | **No (Core `>= 29.0`)** | **`14.75–21.25 BTC` op baseline** (`12.8–18.8` locked; `17–26+` multi-dispute) | **`0-of-N`** | `1-of-N` setup/cohort + **`1-of-7`** online verifier (native L1 payouts) | **`1-of-M` (`M=3–5`)** op (`~10m` front; `94–104d` 100% run; `0-of-M` locks BTC) | **Primary Stage 1A** *(pre-mainnet R&D)* |
@@ -534,7 +536,7 @@ If a young project **cannot commit `~14.75–21.25+ BTC` of non-yielding hard BT
 
 ## Appendix A: Non-Normative Future Tracks — Track B Pure Tier-0 Bitcoin Soft-Fork Covenant & Track A1/A2 Reference
 
-> **Status: NON-NORMATIVE.** Nothing in `v1` depends on Bitcoin soft forks or BitVM2/BitVM3.
+> **Status: NON-NORMATIVE.** Nothing in `v2` depends on Bitcoin soft forks or BitVM2/BitVM3.
 
 ### A.1 Track B: Pure Tier-0 (`0-of-N` Safety AND `0-of-N` Liveness) With Minimal Bitcoin Soft Fork
 
@@ -564,7 +566,7 @@ If Bitcoin activates a stateful covenant soft fork, a **clean non-commingled `zB
 
 # Part 2: Stage 0 Direct-on-L1 Bitcoin SPV Event Oracle & Stage 1A Bitcoin-L1-Canonical Authorization Domain
 
-**Document Class:** Normative Bitcoin SPV Verification & L1 Authorization Domain Specification (`v1` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v0` `v2.5.0-rfc`)  
+**Document Class:** Normative Bitcoin SPV Verification & L1 Authorization Domain Specification (`v2` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v1` `v3.0.0-rfc` and `v0` `v2.5.0-rfc`)  
 **Philosophical Anchor:** Stage 0 implements Zenon's non-custodial verification thesis (`zenon-developer-commons`: `essays/Verify Bitcoin, Don't Bridge It.md` & `docs/specs/spv-event-oracle-spec.md`): **Event Validity only, zero custody authority**. Stage 1A moves canonical `zBTC` authorization, data availability, and forced exit directly onto **Bitcoin L1** so that `49%–100%` Zenon compromise cannot forge state or censor exits.  
 **Consistency Checker:** [`scripts/verify_spec_bounds.py`](../scripts/verify_spec_bounds.py)
 
@@ -737,7 +739,7 @@ Because Bitcoin L1 scripts without covenants cannot inspect arbitrary future cha
 
 # Part 3: Stage 0 Erlang-Hardened PTLC/HTLC Swaps, Stage 1A Sovereign Rollup STF & Feeless Zenon Rails, and Stage 1B `clArk` Coordination
 
-**Document Class:** Normative Settlement, Rollup State Transition & Feeless Payment Specification (`v1` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v0` `v2.5.0-rfc`)  
+**Document Class:** Normative Settlement, Rollup State Transition & Feeless Payment Specification (`v2` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v1` `v3.0.0-rfc` and `v0` `v2.5.0-rfc`)  
 **Custody Posture:** **ZERO federated signers, ZERO ZNN governance/slashing custody coupling, ZERO federated multisig or embedded-contract pre-minting.**  
 **Consistency Checker:** [`scripts/verify_spec_bounds.py`](../scripts/verify_spec_bounds.py)
 
@@ -894,7 +896,7 @@ If the project cannot commit `~14.75–21.25+ BTC` of hard operator/verifier cap
 
 # Part 4: Zenon Consensus Reality (`go-zenon`), Inverted Trust Hierarchy & Optional Light-Client Anchoring
 
-**Document Class:** Normative Consensus Security Proof & Non-Custodial Anchoring Specification (`v1` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v0` `v2.5.0-rfc`)  
+**Document Class:** Normative Consensus Security Proof & Non-Custodial Anchoring Specification (`v2` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v1` `v3.0.0-rfc` and `v0` `v2.5.0-rfc`)  
 **Codebase Verified:** `go-zenon` `master` (`e8986a6`, `v0.0.10-alphanet`) and `origin/dev` (`770e893`)  
 **Consistency Checker:** [`scripts/verify_spec_bounds.py`](../scripts/verify_spec_bounds.py)
 
@@ -933,7 +935,7 @@ Even if Zenon upgraded to a classical partially synchronous BFT finality committ
 
 ## 2. The Inverted Trust Hierarchy (`0-of-N` Zenon Trust — Surviving `49%–100%` Zenon Compromise)
 
-Because Zenon consensus breaks at `49%` (DPoS) and `>33.3%` (BFT) and ZNN market cap is `~25–33 BTC`, **`v1` completely removes Zenon consensus and ZNN slashing from Bitcoin custody**:
+Because Zenon consensus breaks at `49%` (DPoS) and `>33.3%` (BFT) and ZNN market cap is `~25–33 BTC`, **`v2` completely removes Zenon consensus and ZNN slashing from Bitcoin custody**:
 
 ```text
 Bitcoin Mainnet L1 (PoW Canonical Ordering + Complete 0x02 DA + 0x01/0x03 Forced Inclusion + BitVMX Custody)
@@ -944,7 +946,7 @@ Bitcoin Mainnet L1 (PoW Canonical Ordering + Complete 0x02 DA + 0x01/0x03 Forced
 Zenon Network L1 (Untrusted Feeless Soft-Preconfirmation Sequencer via AccountBlock.Data + Stage 0 SPV Event Oracle)
 ```
 
-| Property | Traditional Bridge / Archived `v0` | `v1` Inverted Trust Hierarchy (Stage 1A) |
+| Property | Traditional Bridge / Archived `v0` | `v2` Inverted Trust Hierarchy (Stage 1A) |
 |---|---|---|
 | **Canonical `zBTC` Fork Choice** | Zenon DPoS or BLS BFT Committee (breaks at `33.4%–49%`) | **Bitcoin Mainnet PoW** (first valid `0x02` matching `R_{h-1}` wins; probabilistic PoW finality at depth `K >= 18` under `<50%` honest hashrate + interactive heaviest-chainwork dispute check; `0%` Zenon trust) |
 | **Data Availability (DA)** | Zenon full nodes / committee | **Bitcoin L1 `0x02` Taproot witness** (fail-closed BIP-141 `wtxid`-authenticated mutated SMT leaves across `Accounts`, `RollupLocks`, `PendingExits` + `π_batch`) |
@@ -976,7 +978,7 @@ If Zenon independently ships optional `StateRoot` (`common/trie` 256-bit `SHA3-2
 
 # Part 5: `go-zenon` Upgrade Plan, Zero-Hard-Fork Custody Boundary & Pre-Mainnet Conformance Gates (`G1–G7`)
 
-**Document Class:** Engineering Upgrade & Delivery Blueprint (`v1` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v0` `v2.5.0-rfc`)  
+**Document Class:** Engineering Upgrade & Delivery Blueprint (`v2` / `v3.1.0-rfc` — Zero-Federation Phased Architecture; supersedes archived `v1` `v3.0.0-rfc` and `v0` `v2.5.0-rfc`)  
 **Reference Codebase Verified:** Local `go-zenon` clone is at `master` (`e8986a6`, `v0.0.10-alphanet`) and `origin/dev` (`770e893`); Bitcoin node floor pinned to **Bitcoin Core `>= 29.0` (`v31.0` preferred)**.  
 **Consistency Checker:** [`scripts/verify_spec_bounds.py`](../scripts/verify_spec_bounds.py)
 
@@ -984,7 +986,7 @@ If Zenon independently ships optional `StateRoot` (`common/trie` 256-bit `SHA3-2
 
 ## 1. Architectural Upgrade Principle: Zero `go-zenon` Custody Authority & Zero Hard Fork for Stage 1A/1B
 
-Unlike archived `v0` (which demanded deep `go-zenon` consensus hard forks — `StateRootSpork`, `CommitteeRootSpork`, `OptimisticRefereeSpork`, ZNN slashing, and single-key governance custody controls), **`v1` decouples Bitcoin custody completely from `go-zenon` upgrades and Zenon governance**:
+Unlike archived `v0` (which demanded deep `go-zenon` consensus hard forks — `StateRootSpork`, `CommitteeRootSpork`, `OptimisticRefereeSpork`, ZNN slashing, and single-key governance custody controls), **`v2` decouples Bitcoin custody completely from `go-zenon` upgrades and Zenon governance**:
 
 | Stage | `go-zenon` Changes Required | Zenon Spork / Governance Authority Over BTC Custody |
 |---|---|---|
@@ -1069,28 +1071,29 @@ Mainnet deployment of Stage 0 or Stage 1A MUST remain blocked until every applic
 4. **Gate G4 — `vk_STF` Formal Verification & Bitcoin Core Differential Consensus Fuzzing (`R8-H08`):** Formally verify `V_unassigned + V_assigned == C + L + E + R + A + B`, the $2^M$ Hall's Marriage Invariant, fail-closed BIP-141 witness completeness (last `0x6a24aa21a9ed` coinbase output), and full stripped-`vin` tracking inside the ZK constraint system, AND differentially fuzz the Bitcoin parser against Bitcoin Core's `tx_valid`/`tx_invalid`, `CVE-2012-2459`, and `CVE-2017-12842` suites alongside an independent third-party audit (**M-15**).
 5. **Gate G5 — Public `zbtc-vault-bundle-v1` Archival Disaster-Recovery Drill (`R8-H06`):** Destroy all private operator and presigner databases on Signet and prove `100%` recovery of both honest `TakeTx` reimbursements and `DisproveTx`/`BurnBondTx` fraud-proof slashing strictly from `>= 3` public `zbtc-vault-bundle-v1` mirrors plus Bitcoin headers.
 6. **Gate G6 — `go-zenon` Mainnet Readiness, Panic/FIFO Fuzz & Stage 0 PTLC Suite (`R8-M08`, `B1`, `B2`, `R8-H07`):** Confirm mainnet merge, tag, and spork activation of `0aa299e`, `PTLC PR #138` (`PtlcSpork`), `DynamicPlasmaSpork` (with MUST-fail tests verifying all 5 `SetPlasmaVariables` bounds), Stage 0 `BtcSpvOracleContract` (zero-panic FIFO fuzz gate, `len(strippedTx) >= 65`, 1-/2-block coinbase midstate vectors), closure of open `go-zenon` issues `#239`, `#299`, and `#312`, and Signet↔Zenon PTLC/LN adversarial tests (`T_znn >= 48h`, `Δ_safety_sec >= 24h`, automated block-72 RBF watchtower, `hashType = 1`, LN Hold Invoice 5-min cancel TTL).
-7. **Gate G7 — Local Repository Audit Trail & Release Integrity Pinning (`R8-L02`):** Verify every `v1` normative file against generated `public/raw/SHA256SUMS.txt` and frozen `versions/v0/SHA256SUMS.txt` in CI, keeping `CHANGELOG.md` synchronized with every `R1–R8` disposition.
+7. **Gate G7 — Local Repository Audit Trail & Release Integrity Pinning (`R8-L02`):** Verify every `v2` normative file against generated `public/raw/SHA256SUMS.txt` and frozen `versions/v1/SHA256SUMS.txt` & `versions/v0/SHA256SUMS.txt` in CI, keeping `CHANGELOG.md` synchronized with every `R1–R8` disposition.
 
 <!-- END FILE: spec/05-go-zenon-upgrade-plan.md -->
 
 
 <!-- BEGIN FILE: CHANGELOG.md -->
 
-# Changelog — `v0` (`v2.5.0-rfc`) → `v1` (`v3.0.0-rfc` → `v3.1.0-rfc`)
+# Changelog — `v1` (`v3.0.0-rfc`) → `v2` (`v3.1.0-rfc`) & Historical `v0` → `v1`
 
 **Date:** 2026-11-28  
-**Current Version (`v1`):** [`v3.1.0-rfc`](./SPEC.md) (Zero-Federation Phased Architecture, hardened by Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md))  
-**Archived Baseline (`v0`):** [`v2.5.0-rfc`](./versions/v0/SPEC.md) (frozen byte-for-byte from commit `7b47b8c`, SHA-256 verified in [`versions/v0/SHA256SUMS.txt`](./versions/v0/SHA256SUMS.txt))
+**Current Version (`v2`):** [`v3.1.0-rfc`](./SPEC.md) (Zero-Federation Phased Architecture, hardened by Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md); redlines directly against archived `v1`)  
+**Archived Previous Version (`v1`):** [`v3.0.0-rfc`](./versions/v1/SPEC.md) (frozen byte-for-byte from commit `6ab3999`, SHA-256 verified in [`versions/v1/SHA256SUMS.txt`](./versions/v1/SHA256SUMS.txt))  
+**Archived Initial Baseline (`v0`):** [`v2.5.0-rfc`](./versions/v0/SPEC.md) (frozen byte-for-byte from commit `7b47b8c`, SHA-256 verified in [`versions/v0/SHA256SUMS.txt`](./versions/v0/SHA256SUMS.txt))
 
 ---
 
-## `v3.0.0-rfc` → `v3.1.0-rfc`: Consolidated Hostile Review (`R8`) Remediation (Amendments A1–A11)
+## `v1` (`v3.0.0-rfc`) → `v2` (`v3.1.0-rfc`): Consolidated Hostile Review (`R8`) Remediation (Amendments A1–A11)
 
-**Trigger:** Independent multi-agent Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) of `v1 (v3.0.0-rfc)` (6 Critical, 10 High, 9 Medium, 2 Low; Stage 0 & Stage 1B `CONDITIONAL PASS`, Stage 1A `FAIL` as written). Every confirmed `R8` defect is remediated below with **zero federated multisigs** and **zero Bitcoin soft forks**; four line-level `R8` claims verified directly against the local repository are also recorded transparently under **Verified Pushbacks**.
+**Trigger:** Independent multi-agent Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) of archived `v1 (v3.0.0-rfc)` (6 Critical, 10 High, 9 Medium, 2 Low; Stage 0 & Stage 1B `CONDITIONAL PASS`, Stage 1A `FAIL` as written). Every confirmed `R8` defect is remediated in **`v2` (`v3.1.0-rfc`)** below with **zero federated multisigs** and **zero Bitcoin soft forks**; line-level local-repo pushbacks are recorded transparently under **Verified Pushbacks**.
 
 ### `R8` Critical Findings (`R8-C01` – `R8-C06`)
 
-| ID | Finding Summary (`v3.0.0-rfc`) | Disposition in `v1` (`v3.1.0-rfc`) | Amendment / Ref |
+| ID | Finding Summary (`v1` / `v3.0.0-rfc`) | Disposition in `v2` (`v3.1.0-rfc`) | Amendment / Ref |
 |---|---|---|---|
 | **R8-C01** | Circular `SHA256(outpoint_d)` inside `U_d`'s Lamport `TakeTx` Tapscript created an impossible SHA-256d fixed-point cycle | **Closed (A1).** Replaced `SHA256(outpoint_d)` with acyclic pre-funding `vault_id = SHA256("zbtc:vault-id:v1" \|\| funding_txid \|\| funding_vout \|\| vault_vout \|\| amount_sats \|\| opBitmask)` bound to confirmed `U_dep_wallet`. `TakeTx` verified `~3,142–3,166 vB <= 3,200 vB` TRUC v3 parent, peak stack `258 < 1,000`, zero unconfirmed TRUC child chaining. | [Part 1 §2.2, §3.3](./spec/01-bitcoin-taproot-vault-enforcement.md), [Checker](./scripts/verify_spec_bounds.py) |
 | **R8-C02** | Conservation law `V = C + L + E + R + B` omitted `AssignedObligations (A)`, breaking `vk_STF` during the `T_take` gap after FIFO assignment | **Closed (A2).** Added explicit `AssignedObligations (A)` SMT namespace and amended conservation to `V_unassigned + V_assigned = C + L + E + R + A + B` with exact atomic transition table across `fifo_assign`, `take_confirmed`, `0x07`, `disprove_dual_slash`, `lamport_equivocation_slash` (including cross-operator recovery), `retire`, and `reorg`. Separated `fifo_assign` and `take_confirmed` across `T_take` in `verify_spec_bounds.py`. | [Part 3 §2.1](./spec/03-settlement-minted-zbtc-and-feeless-rails.md), [Checker](./scripts/verify_spec_bounds.py) |
@@ -1101,7 +1104,7 @@ Mainnet deployment of Stage 0 or Stage 1A MUST remain blocked until every applic
 
 ### `R8` High Findings (`R8-H01` – `R8-H08`, `R8-N01`, `R8-N05`)
 
-| ID | Finding Summary (`v3.0.0-rfc`) | Disposition in `v1` (`v3.1.0-rfc`) | Amendment / Ref |
+| ID | Finding Summary (`v1` / `v3.0.0-rfc`) | Disposition in `v2` (`v3.1.0-rfc`) | Amendment / Ref |
 |---|---|---|---|
 | **R8-H01** & **R8-N05** | Concurrent (`k >= 6..20`) or post-suspension `ExitSlotUTXO` griefing overflowed `0.05 BTC` buffer into `0.55 BTC` verifier bounties, turning verifier EV negative pre-theft | **Closed (A7).** Hard-partitioned `B_grief` (`0.05 BTC`) from `B_custody` (`0.55 BTC`) with pro-rata burst capping (`0` sats ever debited from `B_custody`), excluded suspended operators from all new `ExitSlotUTXO` Taproot trees (`2M_active + 1` leaves), AND moved all verifier bounties to **Bitcoin L1 `Stake_r`** (`0%` coupling to `B_zbtc`!). Verified under a `k = 20` single-block grief burst in `verify_spec_bounds.py`. | [Part 1 §4–5](./spec/01-bitcoin-taproot-vault-enforcement.md), [Part 3 §2.4](./spec/03-settlement-minted-zbtc-and-feeless-rails.md) |
 | **R8-H02** | Non-winning honest challengers paid in crisis-discounted `zBTC` failed EV once `10 × 153 vB` P2A CPFP (`16.53 kvB`) + `0.00285 BTC` lockup + `6.7%–30%` discount were counted; `M`-dispute liquidity unbudgeted | **Closed (A7).** Restructured `DisproveTx_{r,i}`/`TimeoutSlashTx_{r,i}` on `Stake_r (2.00 BTC)` so EVERY active challenger claims **`0.15 BTC` in native Bitcoin L1 BTC** via `ChalPayoutEscrow_{r,j}` + `ChalProofConnector_{r,j}` (`0.95 BTC` minimum immediate burn, zero `2^7` explosion!). Net honest verifier EV (incl. `16.53 kvB` CPFP + `0.00285 BTC` lockup, `0%` `zBTC` discount) = **`+0.0645 BTC` @ `500 sat/vB`** and **`+0.0232 BTC` @ `750 sat/vB`** (`890 sat/vB` break-even); attacker P&L = `-2.00` to `-1.10 BTC` L1 alone (`-2.55` to `-1.65 BTC` incl. `B_custody`). Multi-dispute verifier liquidity (`1.45/2.41 BTC` per honest verifier) explicitly budgeted. | [Part 1 §3.1, §4, §6.1](./spec/01-bitcoin-taproot-vault-enforcement.md), [Checker](./scripts/verify_spec_bounds.py) |
@@ -1115,7 +1118,7 @@ Mainnet deployment of Stage 0 or Stage 1A MUST remain blocked until every applic
 
 ### `R8` Medium & Low Findings (`R8-M01` – `R8-M09`, `R8-L01` – `R8-L02`)
 
-| ID | Finding Summary (`v3.0.0-rfc`) | Disposition in `v1` (`v3.1.0-rfc`) | Spec Reference |
+| ID | Finding Summary (`v1` / `v3.0.0-rfc`) | Disposition in `v2` (`v3.1.0-rfc`) | Spec Reference |
 |---|---|---|---|
 | **R8-M01** | Unbounded zero-cost `0x02` L1 DA spam via refundable QSR spraying 1-sat transfers to fresh addresses (`~3.80 BTC/d`) | **Closed (A11).** Reframed Zenon transfers honestly as *L1-subsidized soft preconfirmations*; added refundable **`500`-sat `zBTC` new-account SMT leaf deposit** + **`<= 1,000` new leaves per 6-block epoch** cap. | [Part 3 §2.2](./spec/03-settlement-minted-zbtc-and-feeless-rails.md) |
 | **R8-M02** | Competing permissionless `0x02` batchers burn L1 fees on stale-root collisions | **Closed (A11).** Added deterministic **slotted batcher priority** (`primary = H(header[h-1].hash) mod K_batchers` for first 2 blocks after `+6`, open permissionless fallback thereafter). | [Part 2 §3.3](./spec/02-btc-authorization-domain-and-spv.md), [Part 3 §2.3](./spec/03-settlement-minted-zbtc-and-feeless-rails.md) |
@@ -1127,7 +1130,7 @@ Mainnet deployment of Stage 0 or Stage 1A MUST remain blocked until every applic
 | **R8-M08** | Throughput reconciliation (`7.37` vs `8.8`), unstated Bitcoin `0x02` DA ceiling, and `go-zenon` mainnet gap (`#299`, `#312`, `PR #138`) | **Closed (A11) + Pushback Noted.** *(Note: `4.4/8.8` 2-blk & `6.5/12.9` 1-blk were exact at observed `11.4s`/Momentum vs `7.37` at idealized `10s`.)* Published **two-column throughput table** pairing Zenon transport against Bitcoin L1's physical `0x02` DA ceiling (`166.7` blended `10 vB` leaves/s @ 100%; `416.7` existing `16 B` / `138.9` new `48 B`); added `#299`, `#312`, and mainnet `PTLC PR #138` activation to **Gate G6**. | [Part 3 §2.2](./spec/03-settlement-minted-zbtc-and-feeless-rails.md), [Part 5 §2.1, §5](./spec/05-go-zenon-upgrade-plan.md) |
 | **R8-M09** | Missing operational hard-BTC reserves & Bitcoin Core `>= 29.0` floor for `0`-sat P2A | **Closed (A9).** Published complete hard-BTC breakdown (**`12.80/18.80 BTC`** locked → **`14.75/21.25 BTC`** single-dispute operational baseline → `~17–26+ BTC` multi-dispute headroom), explicitly clarified `Cap_TVL_total = Cap_user + M × B_zbtc`, and pinned **Bitcoin Core `>= 29.0` (`v31.0` preferred)**. | [Part 1 §3.2, §6.1](./spec/01-bitcoin-taproot-vault-enforcement.md), [Part 5 §1](./spec/05-go-zenon-upgrade-plan.md) |
 | **R8-L01** | `"100% Bitcoin PoW finality"` contradicted probabilistic PoW | **Closed (A6).** Replaced with `"probabilistic PoW finality at depth K >= 18 under <50% honest hashrate"` across all files. | [SPEC §3.2, §4, §9](./SPEC.md), [Part 4 §2](./spec/04-bitcoin-anchoring-and-light-client.md) |
-| **R8-L02** | Active `v1` lacked generated `SHA256SUMS.txt` manifest | **Closed (A6).** `scripts/sync_public_artifacts.mjs` now generates deterministic `public/raw/SHA256SUMS.txt` covering all `v1` normative files, `CHANGELOG.md`, and `scripts/verify_spec_bounds.py` on every build. | [SPEC](./SPEC.md), [`sync_public_artifacts.mjs`](./scripts/sync_public_artifacts.mjs) |
+| **R8-L02** | Active `v1` lacked generated `SHA256SUMS.txt` manifest | **Closed (A6).** `scripts/sync_public_artifacts.mjs` now generates deterministic `public/raw/SHA256SUMS.txt` covering all `v2` normative files, `CHANGELOG.md`, and `scripts/verify_spec_bounds.py` on every build (and verifies frozen `versions/v1/SHA256SUMS.txt` and `versions/v0/SHA256SUMS.txt`). | [SPEC](./SPEC.md), [`sync_public_artifacts.mjs`](./scripts/sync_public_artifacts.mjs) |
 
 ### Summary of Verified Pushbacks on `R8` (Gate G7 Local Repo Check)
 Direct line-level inspection of the local repository resolved every `CONFIRMED WITH QUALIFICATIONS` item from `R8`:
@@ -1167,7 +1170,7 @@ Direct line-level inspection of the local repository resolved every `CONFIRMED W
 
 ### `R7` Medium, Low & Convergence Findings (`M-1..M-15`, `L-1..L-4`, `N-1..N-6`, `B1..B5`)
 
-| ID | Finding Summary (`v0`) | Disposition in `v1` (`v3.1.0-rfc`) |
+| ID | Finding Summary (`v0`) | Disposition in `v2` (`v3.1.0-rfc`) |
 |---|---|---|
 | **M-1, M-2, M-8, B4** | Dual-clock fronting slots, cheap slot-lapse collusion, timeout-only double-pay races | **Closed.** Atomic active-operator `(2M_active+1)`-leaf `ExitSlotUTXO` uses strictly Bitcoin CSV clocks, cyclic `(H(exitId)+r) mod M_active` priority, L1 UTXO exclusion, and hard-partitioned `B_grief` slashing (`spec/01 §5`). |
 | **M-3, B1, L-3** | U0 pinned to superseded `rc1`; `#239` FIFO panic stall; stale-ack fix `#227` | **Closed (Gate G6).** Gated on tagged mainnet `go-zenon` release containing `0aa299e`, `PTLC PR #138`, `DynamicPlasmaSpork`, and closure of `#239`, `#299`, `#312` (`spec/05 §2, §5`). |
@@ -1189,7 +1192,7 @@ Direct line-level inspection of the local repository resolved every `CONFIRMED W
 #!/usr/bin/env python3
 """
 Deterministic Consistency & Bounds Checker for the zBTC Protocol Specification
-v1 (v3.1.0-rfc — Zero-Federation Phased Architecture, R8 Hardened:
+v2 (v3.1.0-rfc — Zero-Federation Phased Architecture, R8 Hardened:
     Stage 0 Verify Bitcoin SPV Oracle + Erlang-Hardened PTLC/LN
  -> Stage 1A Right-Sized BitVMX (n=8, M=3..5, N=7, Core >= 29.0) + Sovereign ZK Rollup
   | Stage 1B clArk Alternative Gate
@@ -2191,7 +2194,7 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
 # ==============================================================================
 def main() -> None:
     print("================================================================================")
-    print("zBTC v1 (v3.1.0-rfc — R8 HARDENED) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER")
+    print("zBTC v2 (v3.1.0-rfc — R8 HARDENED) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER")
     print("Note: Pure Python 3 stdlib. Checks internal consistency against SOURCED_,")
     print("      POLICY_, and PRE_MAINNET_TARGET_ inputs. Not an empirical Signet benchmark.")
     print("================================================================================")
@@ -2539,7 +2542,7 @@ def main() -> None:
     assert counts["reorg_blocks_reverted"] >= counts["reorg"] > 0 and counts["reorg_events_reverted"] > 0
     print("  Bob, Mike, k=20 grief burst, TransferCredit, Ticket cap race & 2,000 adversarial steps PASSED V=C+L+E+R+A+B:")
     print("  " + ", ".join(f"{k}={v}" for k, v in counts.items()))
-    print("\nALL v1 (v3.1.0-rfc R8-HARDENED ZERO-FEDERATION) CONSISTENCY, ERLANG, HALL, EV & SOLVENCY CHECKS PASSED.")
+    print("\nALL v2 (v3.1.0-rfc R8-HARDENED ZERO-FEDERATION) CONSISTENCY, ERLANG, HALL, EV & SOLVENCY CHECKS PASSED.")
 
 
 if __name__ == "__main__":
@@ -2555,7 +2558,7 @@ if __name__ == "__main__":
 
 ```text
 ================================================================================
-zBTC v1 (v3.1.0-rfc — R8 HARDENED) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER
+zBTC v2 (v3.1.0-rfc — R8 HARDENED) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER
 Note: Pure Python 3 stdlib. Checks internal consistency against SOURCED_,
       POLICY_, and PRE_MAINNET_TARGET_ inputs. Not an empirical Signet benchmark.
 ================================================================================
@@ -2619,7 +2622,7 @@ Note: Pure Python 3 stdlib. Checks internal consistency against SOURCED_,
   Bob, Mike, k=20 grief burst, TransferCredit, Ticket cap race & 2,000 adversarial steps PASSED V=C+L+E+R+A+B:
   deposit=15, deposit_race_blocked_by_ticket=39, transfer=254, forced_exit=59, front_paid=19, front_grief=7, front_grief_burst_k20=1, exit_cancel=2, fifo_assign=21, take_confirmed=14, release_assignment=4, transfer_credit=14, disprove_dual_slash=6, lamport_equivocation_slash=3, topup_op=10, mine_block=2551, reorg=145, reorg_blocks_reverted=1319, reorg_events_reverted=439
 
-ALL v1 (v3.1.0-rfc R8-HARDENED ZERO-FEDERATION) CONSISTENCY, ERLANG, HALL, EV & SOLVENCY CHECKS PASSED.
+ALL v2 (v3.1.0-rfc R8-HARDENED ZERO-FEDERATION) CONSISTENCY, ERLANG, HALL, EV & SOLVENCY CHECKS PASSED.
 ```
 
 <!-- END VERIFIED CHECKER OUTPUT -->

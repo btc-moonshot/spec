@@ -1,16 +1,16 @@
 ---
 import SpecShell from '../components/SpecShell.astro';
-import { buildV1ToV0Diff, renderSpecFile } from '../lib/spec';
+import { buildV2ToV1Diff, renderSpecFile } from '../lib/spec';
 
 const rel = 'spec/04-bitcoin-anchoring-and-light-client.md';
-const spec = renderSpecFile(rel, 'v1');
-const diffBundle = buildV1ToV0Diff(rel);
+const spec = renderSpecFile(rel, 'v2');
+const diffBundle = buildV2ToV1Diff(rel);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
 <SpecShell
   activeKey="part-04"
-  version="v1"
+  version="v2"
   title={spec.title}
   description="Part 4: Code-grounded proof of Zenon 49% DPoS and >33.3% BFT failure bounds, the inverted Bitcoin-L1-first trust hierarchy (0-of-N Zenon trust surviving 49%-100% Zenon compromise), and optional non-custodial light-client infrastructure."
   pathSlug="part-04/"

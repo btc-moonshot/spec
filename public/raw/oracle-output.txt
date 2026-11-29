@@ -1,5 +1,5 @@
 ================================================================================
-zBTC v1 (v3.1.0-rfc — R8 HARDENED) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER
+zBTC v2 (v3.1.0-rfc — R8 HARDENED) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER
 Note: Pure Python 3 stdlib. Checks internal consistency against SOURCED_,
       POLICY_, and PRE_MAINNET_TARGET_ inputs. Not an empirical Signet benchmark.
 ================================================================================
@@ -63,4 +63,4 @@ Note: Pure Python 3 stdlib. Checks internal consistency against SOURCED_,
   Bob, Mike, k=20 grief burst, TransferCredit, Ticket cap race & 2,000 adversarial steps PASSED V=C+L+E+R+A+B:
   deposit=15, deposit_race_blocked_by_ticket=39, transfer=254, forced_exit=59, front_paid=19, front_grief=7, front_grief_burst_k20=1, exit_cancel=2, fifo_assign=21, take_confirmed=14, release_assignment=4, transfer_credit=14, disprove_dual_slash=6, lamport_equivocation_slash=3, topup_op=10, mine_block=2551, reorg=145, reorg_blocks_reverted=1319, reorg_events_reverted=439
 
-ALL v1 (v3.1.0-rfc R8-HARDENED ZERO-FEDERATION) CONSISTENCY, ERLANG, HALL, EV & SOLVENCY CHECKS PASSED.
+ALL v2 (v3.1.0-rfc R8-HARDENED ZERO-FEDERATION) CONSISTENCY, ERLANG, HALL, EV & SOLVENCY CHECKS PASSED.

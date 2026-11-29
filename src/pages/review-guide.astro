@@ -27,7 +27,7 @@ const toc = [
 <SpecShell
   activeKey="review-guide"
   title="How to Review: LLM Prompt, Guardrails & PR Guide"
-  description="Structured instructions, non-negotiable review guardrails, required repositories (including TminusZ/zenon-developer-commons), and a copy-paste prompt for LLMs and human engineers auditing the zBTC v1 specification."
+  description="Structured instructions, non-negotiable review guardrails, required repositories (including TminusZ/zenon-developer-commons), and a copy-paste prompt for LLMs and human engineers auditing the zBTC v2 specification."
   pathSlug="review-guide/"
   rawPath="llm-review-prompt.txt"
   dek="Instructions, hard guardrails, reference repositories, and a ready-to-paste hostile review prompt for LLMs and human protocol auditors."
@@ -36,7 +36,7 @@ const toc = [
 >
   <h2 id="review-guardrails">Review Objectives &amp; Hard Guardrails</h2>
   <p>
-    Before auditing <code>v1 (v3.1.0-rfc)</code> — or feeding this specification to an LLM — read these
+    Before auditing <code>v2 (v3.1.0-rfc)</code> — or feeding this specification to an LLM — read these
     <strong>five non-negotiable guardrails</strong>. Feedback that violates these constraints (for example,
     suggesting a custodial multisig federation or assuming unactivated Bitcoin soft forks as a "quick fix")
     solves the wrong problem.
@@ -48,7 +48,7 @@ const toc = [
       <p>
         <strong>We do not want a federated signature scheme.</strong> Custodial <code>k</code>-of-<code>n</code>
         HSM multisigs, threshold custody committees, and custodial backup recovery sets are explicitly rejected.
-        If you break part of <code>v1</code>, propose a non-federated fix or prove the exact cryptographic limit.
+        If you break part of <code>v2</code>, propose a non-federated fix or prove the exact cryptographic limit.
       </p>
     </div>
 
@@ -112,7 +112,7 @@ const toc = [
           <td>
             <a href={REPO} target="_blank" rel="noopener noreferrer"><code>btc-moonshot/spec</code></a>
           </td>
-          <td>Normative <code>v1 (v3.1.0-rfc)</code> spec, frozen <code>v0</code>, checker &amp; R1–R8 trail</td>
+          <td>Normative <code>v2 (v3.1.0-rfc)</code> spec, frozen <code>v1</code> &amp; <code>v0</code>, checker &amp; R1–R8 trail</td>
           <td>
             <code>SPEC.md</code>, <code>spec/01..05</code>, <code>CHANGELOG.md</code>,
             <code>scripts/verify_spec_bounds.py</code>, <a href={`${base}llms-full.txt`}><code>llms-full.txt</code></a>
@@ -152,7 +152,7 @@ const toc = [
 
   <div class="prompt-box">
     <div class="prompt-bar">
-      <span class="prompt-label">// hostile review prompt · v1 (v3.1.0-rfc)</span>
+      <span class="prompt-label">// hostile review prompt · v2 (v3.1.0-rfc)</span>
       <div class="prompt-actions">
         <button type="button" class="prompt-btn" id="copy-prompt-btn">[copy prompt]</button>
         <a class="prompt-link" href={`${base}llm-review-prompt.txt`}>[raw .txt]</a>
@@ -177,6 +177,7 @@ git clone https://github.com/zenon-network/go-zenon.git
 
 cd spec
 (cd versions/v0 &amp;&amp; shasum -a 256 -c SHA256SUMS.txt)
+(cd versions/v1 &amp;&amp; shasum -a 256 -c SHA256SUMS.txt)
 python3 -I scripts/verify_spec_bounds.py</code></pre>
   <p>
     Direct submission links:
@@ -187,7 +188,7 @@ python3 -I scripts/verify_spec_bounds.py</code></pre>
 
   <h2 id="stress-tests">Mandatory Stress-Test Scenarios</h2>
   <p>
-    Every thorough review should explicitly grade <code>v1</code> (and any alternative design it proposes) against
+    Every thorough review should explicitly grade <code>v2</code> (and any alternative design it proposes) against
     these three litmus tests:
   </p>
   <ol>

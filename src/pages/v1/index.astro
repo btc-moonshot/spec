@@ -1,0 +1,25 @@
+---
+import SpecShell from '../../components/SpecShell.astro';
+import { buildV1ToV0Diff, renderSpecFile } from '../../lib/spec';
+
+const spec = renderSpecFile('SPEC.md', 'v1');
+const diffBundle = buildV1ToV0Diff('SPEC.md');
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<SpecShell
+  activeKey="index"
+  version="v1"
+  title={spec.title}
+  pageTitle="zBTC Protocol Specification — Archived v1 (v3.0.0-rfc)"
+  description="Archived v1 (v3.0.0-rfc) snapshot of the zero-federation zBTC specification frozen byte-for-byte from commit 6ab3999. Superseded by v2 (v3.1.0-rfc)."
+  pathSlug="v1/"
+  canonicalSlug=""
+  rawPath="raw/v1/SPEC.md"
+  dek="Archived byte-for-byte v1 snapshot (v3.0.0-rfc, commit 6ab3999) — redline baseline for current v2 (v3.1.0-rfc)."
+  toc={spec.toc}
+  diffBundle={diffBundle}
+  next={{ label: 'Part 1 (v1): Zero-Federation Bitcoin Custody Enforcement', href: `${base}v1/part-01/` }}
+>
+  <div class="spec-body" set:html={spec.html} />
+</SpecShell>

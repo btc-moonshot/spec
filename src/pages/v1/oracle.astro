@@ -1,0 +1,45 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import SpecShell from '../../components/SpecShell.astro';
+import { buildV1ToV0Diff } from '../../lib/spec';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const scriptSrc = fs.readFileSync(path.join(process.cwd(), 'versions/v1/scripts/verify_spec_bounds.py'), 'utf-8');
+const oracleOutput = fs.readFileSync(path.join(process.cwd(), 'public/raw/v1/oracle-output.txt'), 'utf-8');
+const diffBundle = buildV1ToV0Diff('scripts/verify_spec_bounds.py');
+
+const toc = [
+  { id: 'verified-output', label: 'Archived Output (v1 / v3.0.0-rfc)', level: 2 as const },
+  { id: 'checker-source', label: 'Archived Source (v1 verify_spec_bounds.py)', level: 2 as const },
+];
+---
+
+<SpecShell
+  activeKey="oracle"
+  version="v1"
+  title="Consistency & Bounds Checker (Archived v1)"
+  pageTitle="Consistency & Bounds Checker — Archived v1 (v3.0.0-rfc)"
+  description="Archived v1 (v3.0.0-rfc) consistency & bounds checker script frozen byte-for-byte from commit 6ab3999. Superseded by v2 (v3.1.0-rfc)."
+  pathSlug="v1/oracle/"
+  canonicalSlug="oracle/"
+  rawPath="raw/v1/scripts/verify_spec_bounds.py"
+  dek="Archived byte-for-byte v1 bounds checker (v3.0.0-rfc, commit 6ab3999) — redline baseline for current v2 (v3.1.0-rfc)."
+  toc={toc}
+  diffBundle={diffBundle}
+  prev={{ label: 'Part 5 (v1): go-zenon Prerequisites & Zero-Hard-Fork Plan', href: `${base}v1/part-05/` }}
+  next={{ label: 'Changelog & Redlines (v1 → v2)', href: `${base}changelog/` }}
+>
+  <p>
+    Download archived source: <a href={`${base}raw/v1/scripts/verify_spec_bounds.py`}>v1/verify_spec_bounds.py</a> ·
+    <a href={`${base}raw/v1/oracle-output.txt`}>v1/oracle-output.txt</a> ·
+    <a href={`${base}raw/v1/SHA256SUMS.txt`}>v1/SHA256SUMS.txt</a> ·
+    <a href={`${base}oracle/?diff=1`}>redline v2 vs v1</a>.
+  </p>
+
+  <h2 id="verified-output">Archived Output (v1 / v3.0.0-rfc)</h2>
+  <pre><code>{oracleOutput}</code></pre>
+
+  <h2 id="checker-source">Archived Source (v1 verify_spec_bounds.py)</h2>
+  <pre><code>{scriptSrc}</code></pre>
+</SpecShell>

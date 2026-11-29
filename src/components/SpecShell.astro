@@ -28,7 +28,7 @@ interface Props {
 
 const {
   activeKey,
-  version = 'v1',
+  version = 'v2',
   title,
   pageTitle = `${title} — zBTC Protocol Specification`,
   description,
@@ -49,15 +49,19 @@ const PRS = `${REPO}/pulls`;
 
 const vMeta = VERSIONS[version];
 const navItems = getSpecNav(version);
-const isArchived = version === 'v0';
+const isArchived = vMeta.status === 'archived';
+const v2PeerHref = versionSwitchUrl(activeKey, 'v2');
 const v1PeerHref = versionSwitchUrl(activeKey, 'v1');
+const v0PeerHref = versionSwitchUrl(activeKey, 'v0');
+const fromMeta = diffBundle ? VERSIONS[diffBundle.fromVersion] : null;
+const toMeta = diffBundle ? VERSIONS[diffBundle.toVersion] : null;
 ---
 
 <Base
   title={pageTitle}
   description={description}
   pathSlug={pathSlug}
-  canonicalSlug={canonicalSlug ?? (isArchived ? v1PeerHref.replace(base, '') : pathSlug)}
+  canonicalSlug={canonicalSlug ?? (isArchived ? v2PeerHref.replace(base, '') : pathSlug)}
   rawPath={rawPath}
   versionLabel={vMeta.semver}
   noindex={isArchived}
@@ -112,10 +116,10 @@ const v1PeerHref = versionSwitchUrl(activeKey, 'v1');
             <p class="toc-box-title">// agent, versions &amp; raw</p>
             <ul>
               <li><a href={`${base}${rawPath}`}>raw source ({rawPath.split('/').pop()})</a></li>
-              <li><a href={`${base}changelog/`}>changelog (v1 vs v0)</a></li>
-              <li><a href={isArchived ? v1PeerHref : versionSwitchUrl(activeKey, 'v0')}>
-                {isArchived ? 'view current v1' : 'view archived v0'}
-              </a></li>
+              <li><a href={`${base}changelog/`}>changelog &amp; redlines (v2 vs v1)</a></li>
+              {version !== 'v2' && <li><a href={v2PeerHref}>view current v2 (v3.1.0-rfc)</a></li>}
+              {version !== 'v1' && <li><a href={v1PeerHref}>view archived v1 (v3.0.0-rfc)</a></li>}
+              {version !== 'v0' && <li><a href={v0PeerHref}>view archived v0 (v2.5.0-rfc)</a></li>}
               <li><a href={`${base}review-guide/`}>how to review (llm prompt)</a></li>
               <li><a href={`${base}llm-review-prompt.txt`}>llm-review-prompt.txt</a></li>
               <li><a href={`${base}llms.txt`}>llms.txt (manifest)</a></li>
@@ -129,20 +133,41 @@ const v1PeerHref = versionSwitchUrl(activeKey, 'v1');
 
       <main class="article" id="article">
         <article>
-          {isArchived && (
+          {isArchived && version === 'v1' && (
             <div class="archive-banner" role="note" aria-label="Archived version warning">
               <p class="archive-banner-title">
-                [!] ARCHIVED VERSION: <strong>v0 ({vMeta.semver})</strong> — SUPERSEDED BY v1 (v3.1.0-rfc)
+                [!] ARCHIVED VERSION: <strong>v1 ({vMeta.semver})</strong> — SUPERSEDED BY v2 (v3.1.0-rfc)
+              </p>
+              <p>
+                This page is frozen byte-for-byte from commit <code>6ab3999</code> (SHA-256 verified) and is preserved
+                as the redline baseline for <code>v2 (v3.1.0-rfc)</code>. Independent Consolidated Hostile Review
+                <code>R8</code> identified Stage 1A blockers and Stage 0 timing flaws in <code>v1</code> that are
+                remediated in <code>v2</code> (Amendments A1–A11).
+              </p>
+              <p class="archive-banner-links">
+                <a href={v2PeerHref}>[switch to v2 (current)]</a>
+                <a href={`${v2PeerHref}?diff=1`}>[redline v2 vs v1]</a>
+                <a href={v0PeerHref}>[view archived v0]</a>
+                <a href={`${base}changelog/`}>[read changelog]</a>
+              </p>
+            </div>
+          )}
+
+          {isArchived && version === 'v0' && (
+            <div class="archive-banner" role="note" aria-label="Archived version warning">
+              <p class="archive-banner-title">
+                [!] ARCHIVED VERSION: <strong>v0 ({vMeta.semver})</strong> — SUPERSEDED BY v1 &amp; v2 (v3.1.0-rfc)
               </p>
               <p>
                 This page is frozen byte-for-byte from commit <code>7b47b8c</code> (SHA-256 verified) and is
                 <strong>not for implementation</strong>. Hostile review <code>R7</code> identified fatal blockers
-                in <code>v0</code> (<code>C-1..C-4</code>, <code>H-1..H-8</code>) that were resolved in <code>v1</code>
-                through a zero-federation phased architecture (explicitly rejecting federated multisigs).
+                in <code>v0</code> (<code>C-1..C-4</code>, <code>H-1..H-8</code>) that triggered the zero-federation
+                <code>v1</code> pivot and the <code>R8</code>-hardened <code>v2 (v3.1.0-rfc)</code> specification.
               </p>
               <p class="archive-banner-links">
-                <a href={v1PeerHref}>[switch to v1]</a>
-                <a href={`${v1PeerHref}?diff=1`}>[show changes v1 vs v0]</a>
+                <a href={v2PeerHref}>[switch to v2 (current)]</a>
+                <a href={v1PeerHref}>[view archived v1]</a>
+                <a href={`${v1PeerHref}?diff=1`}>[redline v1 vs v0]</a>
                 <a href={`${base}changelog/`}>[read changelog]</a>
               </p>
             </div>
@@ -153,7 +178,7 @@ const v1PeerHref = versionSwitchUrl(activeKey, 'v1');
               <p class="rfc-badge">
                 {version} ({vMeta.semver}) · {isArchived ? 'archived baseline · superseded' : 'public rfc · zero-federation · not mainnet-active'}
               </p>
-              {diffBundle && !isArchived && (
+              {diffBundle && fromMeta && (
                 <div class="diff-controls">
                   <button
                     type="button"
@@ -161,8 +186,8 @@ const v1PeerHref = versionSwitchUrl(activeKey, 'v1');
                     id="diff-toggle-btn"
                     aria-pressed="false"
                   >
-                    <span class="dt-show">[show changes vs v0]</span>
-                    <span class="dt-hide">[hide changes · back to spec]</span>
+                    <span class="dt-show">[show redline vs {fromMeta.shortLabel}]</span>
+                    <span class="dt-hide">[hide redline · back to spec]</span>
                     <span class="dt-stats">
                       <span class="dc-add">+{diffBundle.diff.addedLines}</span>/<span class="dc-del">-{diffBundle.diff.removedLines}</span>
                     </span>
@@ -175,12 +200,12 @@ const v1PeerHref = versionSwitchUrl(activeKey, 'v1');
             {dek && <p class="dek">{dek}</p>}
           </header>
 
-          {diffBundle && !isArchived && (
-            <section class="diff-panel" id="diff-panel" hidden aria-label="Changes from v0 to v1">
+          {diffBundle && fromMeta && toMeta && (
+            <section class="diff-panel" id="diff-panel" hidden aria-label={`Redline changes from ${fromMeta.shortLabel} to ${toMeta.shortLabel}`}>
               <div class="diff-panel-intro">
                 <p>
-                  Showing word-highlighted line changes from archived <strong>v0 (v2.5.0-rfc)</strong> to
-                  <strong>v1 (v3.1.0-rfc)</strong>. For structured finding-by-finding rationale, see the
+                  Showing word-highlighted redline changes from archived <strong>{fromMeta.shortLabel} ({fromMeta.semver})</strong> to
+                  <strong> {toMeta.shortLabel} ({toMeta.semver})</strong>. For structured finding-by-finding rationale, see the
                   <a href={`${base}changelog/`}>Changelog</a>.
                 </p>
               </div>
@@ -202,10 +227,10 @@ const v1PeerHref = versionSwitchUrl(activeKey, 'v1');
           <section class="cta" aria-labelledby="review-cta">
             <h2 id="review-cta">Attack this spec &amp; submit feedback</h2>
             <p>
-              This is a <strong>Public RFC</strong> updated to <code>v1 (v3.1.0-rfc)</code> in response to
-              Consolidated Hostile Reviews <code>R7</code> &amp; <code>R8</code>. Humans and AI review agents are invited to run
-              <code>python3 -I scripts/verify_spec_bounds.py</code>, inspect the
-              <a href={`${base}changelog/`}>v0 &rarr; v1 changelog</a>, file findings, or open pull requests.
+              This is a <strong>Public RFC</strong> updated to <code>v2 (v3.1.0-rfc)</code> in response to
+              Consolidated Hostile Review <code>R8</code> (redlining against archived <code>v1 / v3.0.0-rfc</code>).
+              Humans and AI review agents are invited to run <code>python3 -I scripts/verify_spec_bounds.py</code>,
+              inspect the <a href={`${base}changelog/`}>v1 &rarr; v2 changelog &amp; redlines</a>, file findings, or open pull requests.
             </p>
             <div class="cta-actions">
               <a class="cta-button" href={`${base}review-guide/#llm-review-prompt`}>LLM Review Prompt &amp; Guardrails</a>

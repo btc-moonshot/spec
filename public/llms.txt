@@ -1,24 +1,25 @@
-# zBTC: Bitcoin–Zenon Interoperability Protocol Specification — `v1` (`v3.1.0-rfc`)
+# zBTC: Bitcoin–Zenon Interoperability Protocol Specification — `v2` (`v3.1.0-rfc`)
 
-> Public RFC `v1` (`v3.1.0-rfc`, **Zero-Federation Phased Architecture — R8 Hardened**): explicitly rejects custodial federated multisigs and defines a phased non-custodial Bitcoin–Zenon interoperability roadmap:
+> Public RFC `v2` (`v3.1.0-rfc`, **Zero-Federation Phased Architecture — R8 Hardened**): explicitly rejects custodial federated multisigs and defines a phased non-custodial Bitcoin–Zenon interoperability roadmap:
 > - **Stage 0 (`0–6 mo`, `0 BTC` bridge custody):** Direct-on-L1 Bitcoin SPV Event Oracle (`len(strippedTx) >= 65`, 1-/2-block coinbase midstate) + Erlang-hardened non-custodial PTLC (`T_znn >= 48h`, automated block-72 RBF watchtower) & Lightning HTLC (`Δ_safety >= 24h`) atomic swaps.
 > - **Stage 1A (`12–18+ mo` incl. audit, `12.80–18.80 BTC` locked / `14.75–21.25 BTC` operational baseline, Bitcoin Core `>= 29.0`):** Right-sized `BitVMX-CPU` (`n = 8`, 100% BIP-431 TRUC v3 + `0`-sat `P2A`, `RV32IM` wrapped-SNARK verifier only, `M = 3–5` operators, `N = 7` pre-committed verifiers, deleted-key `{0.50, 0.25, 0.25}` BTC vaults with acyclic pre-funding `vault_id`, L1 `AdmissionTicketUTXO` cap exclusion, $2^M$ Hall's Marriage invariant, native-L1 `Stake_r` verifier payouts `+0.0645/+0.0232 BTC` EV @ `500/750 sat/vB`) + **Bitcoin-Anchored Sovereign ZK Validity Rollup** (`0-of-N` Zenon trust — survives **49%–100%** Zenon compromise, `V_unassigned + V_assigned = C + L + E + R + A + B`, L1-subsidized feeless `AccountBlock.Data` sequencer rails, fail-closed BIP-141 `wtxid` witness completeness, uncensorable Bitcoin L1 forced inbox `0x00..0x07`, immutable `vk_STF`, `0%` ZNN slashing/custody).
 > - **Stage 1B Alternative Gate (`3–6 mo`, `2–5 BTC` liquidity):** `clArk` discrete expiring VTXO coordination (relinquishing pooled fungible `zBTC` in favor of `0-of-N` post-round unilateral exit with `log2(N)` L1 exit branches + automated watchtowers).
 > - **Stage 2:** Zero-TTP scaling via `N`-of-`N` voluntary cohort handover or clean non-commingled `zBTC_v2`, plus optional covenant-enabled sovereign ZK-rollup track.
 >
-> Remediates Consolidated Hostile Review `R8` of `v3.0.0-rfc` and supersedes archived `v0` (`v2.5.0-rfc`, preserved byte-for-byte under `versions/v0/`).
+> Remediates Consolidated Hostile Review `R8` of archived `v1` (`v3.0.0-rfc`, frozen byte-for-byte under `versions/v1/`), redlines directly against `v1`, and supersedes archived `v0` (`v2.5.0-rfc`, frozen byte-for-byte under `versions/v0/`).
 
-- **Current Version:** `v1` (`v3.1.0-rfc`) — pre-implementation zero-federation RFC open for independent security review. NOT mainnet-active.
-- **Current `v1` Integrity Manifest:** https://btc-moonshot.github.io/spec/raw/SHA256SUMS.txt
-- **Archived Version:** `v0` (`v2.5.0-rfc`, commit `7b47b8c`, superseded — do not implement): https://btc-moonshot.github.io/spec/v0/
-- **Changelog & Diffs (`v0 → v1` + `R8`):** https://btc-moonshot.github.io/spec/changelog/
+- **Current Version:** `v2` (`v3.1.0-rfc`) — pre-implementation zero-federation RFC open for independent security review. NOT mainnet-active.
+- **Current `v2` Integrity Manifest:** https://btc-moonshot.github.io/spec/raw/SHA256SUMS.txt
+- **Archived Previous Version (`v1` / `v3.0.0-rfc`, commit `6ab3999` — redline base for `v2`):** https://btc-moonshot.github.io/spec/v1/
+- **Archived Initial Version (`v0` / `v2.5.0-rfc`, commit `7b47b8c`, superseded):** https://btc-moonshot.github.io/spec/v0/
+- **Changelog & Redline Diffs (`v1 → v2` + `R8`):** https://btc-moonshot.github.io/spec/changelog/
 - **Canonical Web Site:** https://btc-moonshot.github.io/spec/
 - **How to Review & LLM Guardrails:** https://btc-moonshot.github.io/spec/review-guide/
 - **Copy-Paste LLM Review Prompt (plain text):** https://btc-moonshot.github.io/spec/llm-review-prompt.txt
 - **GitHub Repository:** https://github.com/btc-moonshot/spec
 - **Zenon Developer Commons (TminusZ — required context):** https://github.com/TminusZ/zenon-developer-commons
 - **Zenon Reference Node (`go-zenon` — required context):** https://github.com/zenon-network/go-zenon
-- **Single-Fetch Full Bundle (`v1`):** https://btc-moonshot.github.io/spec/llms-full.txt
+- **Single-Fetch Full Bundle (`v2`):** https://btc-moonshot.github.io/spec/llms-full.txt
 - **Consistency & Bounds Checker:** `python3 -I scripts/verify_spec_bounds.py`
 
 ## How to Review & Hard Guardrails for LLMs
@@ -30,7 +31,7 @@ Every LLM or human reviewer auditing this spec MUST obey these five guardrails (
 4. **Do not require waiting for Bitcoin covenants:** Target Bitcoin Mainnet today (`BIP-340/341/342`, `OP_CSV`, `BIP-431` TRUC v3 on Bitcoin Core `>= 29.0`) with zero Bitcoin soft forks. If a property is provably impossible without covenants, state the exact mathematical boundary and compare against the strongest covenant-free design.
 5. **Young project & low market cap realism (`~25–33 BTC` ZNN mcap):** Do not rely on ZNN slashing/PoS consensus for BTC custody or require hundreds of BTC of bootstrap bonds. Cross-check claims against https://github.com/TminusZ/zenon-developer-commons (especially `essays/Verify Bitcoin, Don't Bridge It.md`, `docs/specs/spv-event-oracle-spec.md`, `docs/specs/Minimum Verifier Spec.md`, `docs/specs/commitments-and-proofs.md`, `docs/specs/threat-model.md`, and `docs/specs/Zenon Portal/Portal V2/zenon_portal_final.md`) and https://github.com/zenon-network/go-zenon.
 
-## Normative Specification Files (`v1` / `v3.1.0-rfc`)
+## Normative Specification Files (`v2` / `v3.1.0-rfc`)
 
 Read in authority-precedence order (`SPEC.md §2.1`):
 
@@ -40,12 +41,12 @@ Read in authority-precedence order (`SPEC.md §2.1`):
 - [Part 3 — Erlang-Hardened PTLC/LN Rails, Sovereign Rollup STF & Feeless Zenon Sequencer](https://btc-moonshot.github.io/spec/raw/spec/03-settlement-minted-zbtc-and-feeless-rails.md): Stage 0 Erlang-hardened PTLC (`>= 72`-blk CSV, automated block-72 RBF watchtower, `T_znn >= 48h`, `P(T_72 > 48h | 2.3×) < 10^{-6}`) and LN HTLC (`hashType = 1`, outbound `Δ_safety >= 24h`); Stage 1A immutable Rollup SMT with explicit `AssignedObligations (A)` conservation (`V_unassigned + V_assigned = C + L + E + R + A + B`), hard-partitioned `B_custody`/`B_grief`, oldest-`PendingExit` priority, `TransferCredit`, `MIN_EXIT_SATS = 100,000` sats, `500`-sat new-leaf deposit + `<= 1,000`/epoch cap, two-column Zenon TPS vs Bitcoin L1 `0x02` physical DA ceiling (`166.7` blended leaves/s @ 100%), and Stage 1B `clArk` VTXO rails. HTML: https://btc-moonshot.github.io/spec/part-03/
 - [Part 4 — Zenon 49% Consensus Boundary, Inverted Trust Hierarchy & Light Clients](https://btc-moonshot.github.io/spec/raw/spec/04-bitcoin-anchoring-and-light-client.md): Code-grounded proof of why `go-zenon` DPoS fails at 49% and classical BFT fails at `> 33.3%`, proving why Stage 1A inverts trust to Bitcoin L1 (`0-of-N` Zenon trust, probabilistic PoW finality at `K >= 18`); optional non-custodial light-client infrastructure. HTML: https://btc-moonshot.github.io/spec/part-04/
 - [Part 5 — Detailed `go-zenon` Upgrade Plan & Pre-Mainnet Conformance Gates (`G1–G7`)](https://btc-moonshot.github.io/spec/raw/spec/05-go-zenon-upgrade-plan.md): Stage 0 `go-zenon` prerequisites (`0aa299e`, closure of `#239`/`#299`/`#312`, mainnet `PTLC PR #138` & `DynamicPlasmaSpork` 5-param pinning, SPV Event Oracle), Bitcoin Core `>= 29.0` floor, Stage 1A/1B zero-hard-fork custody isolation, and mandatory Pre-Mainnet Conformance Gates `G1–G7`. HTML: https://btc-moonshot.github.io/spec/part-05/
-- [Changelog (`v0 → v1` & `R8` Remediation)](https://btc-moonshot.github.io/spec/raw/CHANGELOG.md): Complete 27-finding `R8` disposition (Amendments A1–A11 + verified pushbacks) plus historical 31-finding `R7` disposition and rejection rationale for custodial federated multisigs. HTML: https://btc-moonshot.github.io/spec/changelog/
+- [Changelog (`v1 → v2` `R8` Remediation & Historical `v0 → v1`)](https://btc-moonshot.github.io/spec/raw/CHANGELOG.md): Complete 27-finding `R8` disposition (Amendments A1–A11 + verified pushbacks) plus historical 31-finding `R7` disposition and rejection rationale for custodial federated multisigs. HTML: https://btc-moonshot.github.io/spec/changelog/
 
 ## Consistency Checker & Review Trail
 
 - [Consistency & Bounds Checker (`scripts/verify_spec_bounds.py`)](https://btc-moonshot.github.io/spec/raw/scripts/verify_spec_bounds.py): Run `python3 -I scripts/verify_spec_bounds.py` (pure stdlib Python 3) to verify Stage 0 coinbase midstate + `>= 65 B` filter, exact stdlib Erlang tails (`>= 48h` / `>= 24h`), Zenon TPS vs Bitcoin `0x02` DA ceilings, Stage 1A `n = 8` BitVMX TRUC v3 + `10 × 153 vB` CPFP, acyclic `vault_id` Lamport `TakeTx`, native-L1 verifier EV (`500–750 sat/vB`, `0%` `zBTC` discount), $2^M$ Hall checks, cyclic priority, `13.0d` bank-run bounds, `K >= 18` + Budish sensitivity, a non-no-op 2,000-step `V = C+L+E+R+A+B` simulation with `AdmissionTicketUTXO`, `k = 20` grief burst, `TransferCredit` & real reorgs, and Stage 1B `clArk` bounds. HTML: https://btc-moonshot.github.io/spec/oracle/
-- [Consolidated Hostile Review (`R8` — Audit of `v1 / v3.0.0-rfc`, Remediated in `v3.1.0-rfc`)](https://btc-moonshot.github.io/spec/raw/reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md)
-- [Consolidated Hostile Review (`R7` — Historical Audit of `v0`)](https://btc-moonshot.github.io/spec/raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md)
+- [Consolidated Hostile Review (`R8` — Audit of archived `v1 / v3.0.0-rfc`, Remediated in `v2 / v3.1.0-rfc`)](https://btc-moonshot.github.io/spec/raw/reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md)
+- [Consolidated Hostile Review (`R7` — Historical Audit of archived `v0 / v2.5.0-rfc`)](https://btc-moonshot.github.io/spec/raw/reviews/HOSTILE_REVIEW_R7_CONSOLIDATED.md)
 - [Adversarial Review Audit Trail (R1–R8)](https://btc-moonshot.github.io/spec/reviews/)
-- [Current `v1` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/SHA256SUMS.txt) · [Archived `v0` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/v0/SHA256SUMS.txt)
+- [Current `v2` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/SHA256SUMS.txt) · [Archived `v1` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/v1/SHA256SUMS.txt) · [Archived `v0` SHA-256 Manifest](https://btc-moonshot.github.io/spec/raw/v0/SHA256SUMS.txt)

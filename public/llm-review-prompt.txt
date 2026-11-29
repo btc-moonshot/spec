@@ -1,11 +1,11 @@
-You are an adversarial Bitcoin protocol cryptographer, consensus security auditor, and Zenon Network systems reviewer. Perform a ruthless, first-principles hostile review of the zBTC v1 (v3.1.0-rfc) specification.
+You are an adversarial Bitcoin protocol cryptographer, consensus security auditor, and Zenon Network systems reviewer. Perform a ruthless, first-principles hostile review of the zBTC v2 (v3.1.0-rfc) specification.
 
 ================================================================================
 1. REQUIRED REPOSITORIES & SOURCES TO INSPECT
 ================================================================================
 Ingest ALL three sources before forming conclusions (do not guess from memory):
 
-1. zBTC Specification v1 (v3.1.0-rfc) + Consistency Checker + Archived v0:
+1. zBTC Specification v2 (v3.1.0-rfc) + Consistency Checker + Archived v1 & v0:
    - Repo: https://github.com/btc-moonshot/spec
    - Single-fetch bundle: https://btc-moonshot.github.io/spec/llms-full.txt
    - Manifest: https://btc-moonshot.github.io/spec/llms.txt
@@ -39,7 +39,7 @@ Every critique AND every proposed alternative MUST obey ALL five guardrails:
 [GUARDRAIL 1 — NO FEDERATED SIGNATURE SCHEMES]
 Do NOT propose a federated multisig, custodial HSM committee, trusted k-of-n
 federation, FROST custodial signer group, or custodial backup recovery set.
-Federated custody is explicitly rejected. If you find a flaw in v1, propose a
+Federated custody is explicitly rejected. If you find a flaw in v2, propose a
 non-federated fix or prove the exact mathematical boundary — never punt to a
 federation.
 
@@ -62,7 +62,7 @@ OP_TXHASH, OP_BLOCKHASH, or native ZK opcodes). Our hope is to deliver
 trustless, fungible BTC without waiting for covenants.
 - If a specific property is cryptographically impossible without covenants on
   Bitcoin today, PROVE the exact impossibility boundary rigorously and evaluate
-  whether v1's Stage 0 -> Stage 1A (Right-Sized BitVMX Rollup) / Stage 1B
+  whether v2's Stage 0 -> Stage 1A (Right-Sized BitVMX Rollup) / Stage 1B
   (clArk VTXO Gate) is the tightest achievable covenant-free design — or design
   a strictly stronger non-federated, covenant-free alternative.
 
@@ -80,7 +80,7 @@ small engineering team.
 3. MANDATORY STRESS-TEST SCENARIOS (GRADE EACH PASS / CONDITIONAL / FAIL)
 ================================================================================
 Trace each scenario step-by-step through the exact L1 scripts, transactions,
-timelocks, and Zenon state transitions in v1:
+timelocks, and Zenon state transitions in v2:
 
 1. Feeless Bitcoin Transactions on Zenon:
    - Check Plasma costs, Dynamic Plasma price-spike DoS (refundable QSR), real
@@ -100,7 +100,7 @@ timelocks, and Zenon state transitions in v1:
      remainder goes, who can grief or front-run him, and what fails if ALL
      operators/LPs disappear.
 
-4. Attacking v1's Specific Stage 0, Stage 1A (BitVMX), and Stage 1B (clArk) Mechanics:
+4. Attacking v2's Specific Stage 0, Stage 1A (BitVMX), and Stage 1B (clArk) Mechanics:
    - Stage 0: SPV coinbase midstate 1-/2-block padding & >= 65 B stripped-tx
      filter, Erlang tails for PTLC (>= 48h, block-72 RBF watchtower) & LN HTLC
      (>= 24h) under 2.3x slow blocks, go-zenon Gate G6 (0aa299e, PR #138,
@@ -124,7 +124,7 @@ timelocks, and Zenon state transitions in v1:
 ================================================================================
 4. REQUIRED OUTPUT FORMAT
 ================================================================================
-1. Executive Verdict: Does v1 meet the goals within Bitcoin-today physics?
+1. Executive Verdict: Does v2 meet the goals within Bitcoin-today physics?
    (GO / CONDITIONAL / NO-GO for Stage 0, Stage 1A, and Stage 1B separately.)
 2. Scenario Scorecard: Pass / Conditional / Fail table for Scenarios 1-3 with
    exact file & line citations.

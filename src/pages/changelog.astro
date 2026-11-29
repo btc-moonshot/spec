@@ -1,12 +1,12 @@
 ---
 import SpecShell from '../components/SpecShell.astro';
-import { buildV1ToV0Diff, renderSpecFile, TRACKED_SPEC_FILES } from '../lib/spec';
+import { buildV2ToV1Diff, renderSpecFile, TRACKED_SPEC_FILES } from '../lib/spec';
 
-const changelog = renderSpecFile('CHANGELOG.md', 'v1');
+const changelog = renderSpecFile('CHANGELOG.md', 'v2');
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 const fileDiffs = TRACKED_SPEC_FILES.map((item) => {
-  const bundle = buildV1ToV0Diff(item.relPath);
+  const bundle = buildV2ToV1Diff(item.relPath);
   return { ...item, ...bundle };
 });
 
@@ -15,30 +15,31 @@ const totalRemoved = fileDiffs.reduce((acc, f) => acc + f.diff.removedLines, 0);
 
 const toc = [
   ...changelog.toc,
-  { id: 'file-diffs', label: 'Per-File Diffs (v0 → v1)', level: 2 as const },
+  { id: 'file-diffs', label: 'Per-File Redline Diffs (v1 → v2)', level: 2 as const },
 ];
 ---
 
 <SpecShell
   activeKey="changelog"
-  version="v1"
+  version="v2"
   title={changelog.title}
-  pageTitle="Changelog & Version Diffs (v0 → v1) — zBTC Protocol Specification"
-  description="Complete finding-by-finding changelog (R8 & R7) and word-highlighted per-file diffs comparing archived v0 (v2.5.0-rfc) to current v1 (v3.1.0-rfc)."
+  pageTitle="Changelog & Redline Diffs (v1 → v2) — zBTC Protocol Specification"
+  description="Complete finding-by-finding changelog (R8 & R7) and word-highlighted per-file redline diffs comparing archived v1 (v3.0.0-rfc) to current v2 (v3.1.0-rfc)."
   pathSlug="changelog/"
   rawPath="raw/CHANGELOG.md"
-  dek={`Complete zero-federation disposition of Consolidated Hostile Reviews R8 (v3.0.0-rfc → v3.1.0-rfc, Amendments A1–A11) and R7 (v0 → v1), plus full word-level file diffs (+${totalAdded} / -${totalRemoved} lines across ${fileDiffs.length} tracked files).`}
+  dek={`Complete zero-federation disposition of Consolidated Hostile Review R8 (v1 → v2, Amendments A1–A11), plus full word-level redline diffs comparing v2 (v3.1.0-rfc) against archived v1 (v3.0.0-rfc) (+${totalAdded} / -${totalRemoved} lines across ${fileDiffs.length} tracked files).`}
   toc={toc}
   prev={{ label: 'Consistency & Bounds Checker', href: `${base}oracle/` }}
   next={{ label: 'Adversarial Review Trail (R1–R8)', href: `${base}reviews/` }}
 >
   <div class="spec-body" set:html={changelog.html} />
 
-  <h2 id="file-diffs">Per-File Diffs (<code>v0</code> &rarr; <code>v1</code>)</h2>
+  <h2 id="file-diffs">Per-File Redline Diffs (<code>v1</code> &rarr; <code>v2</code>)</h2>
   <p>
-    Compare archived <code>v0</code> (<a href={`${base}v0/`}><code>v2.5.0-rfc</code></a>, SHA-256 verified from
-    commit <code>7b47b8c</code>) against current <code>v1</code> (<code>v3.1.0-rfc</code>). You can also toggle
-    <strong>[show changes vs v0]</strong> directly in the header of any individual <code>v1</code> page.
+    Compare archived previous version <code>v1</code> (<a href={`${base}v1/`}><code>v3.0.0-rfc</code></a>, SHA-256
+    verified from commit <code>6ab3999</code>) against current <code>v2</code> (<code>v3.1.0-rfc</code>). You can also
+    toggle <strong>[show redline vs v1]</strong> directly in the header of any individual <code>v2</code> page (or visit
+    any <a href={`${base}v1/?diff=1`}><code>v1</code> page</a> to view the historical <code>v0 &rarr; v1</code> redline).
   </p>
 
   <div class="changelog-diff-actions">
@@ -54,7 +55,7 @@ const toc = [
         </span>
         <span class="diff-counts">
           <span class="dc-add">+{f.diff.addedLines}</span> / <span class="dc-del">-{f.diff.removedLines}</span> ·
-          <a href={`${base}${f.slug}?diff=1`} onclick="event.stopPropagation()">open on page</a>
+          <a href={`${base}${f.slug}?diff=1`} onclick="event.stopPropagation()">open redline on page</a>
         </span>
       </summary>
       <div set:html={f.html} />

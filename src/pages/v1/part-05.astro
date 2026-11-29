@@ -1,0 +1,26 @@
+---
+import SpecShell from '../../components/SpecShell.astro';
+import { buildV1ToV0Diff, renderSpecFile } from '../../lib/spec';
+
+const rel = 'spec/05-go-zenon-upgrade-plan.md';
+const spec = renderSpecFile(rel, 'v1');
+const diffBundle = buildV1ToV0Diff(rel);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<SpecShell
+  activeKey="part-05"
+  version="v1"
+  title={spec.title}
+  pageTitle={`${spec.title} — Archived v1 (v3.0.0-rfc)`}
+  description="Archived v1 (v3.0.0-rfc) Part 5 snapshot frozen byte-for-byte from commit 6ab3999. Superseded by v2 (v3.1.0-rfc)."
+  pathSlug="v1/part-05/"
+  canonicalSlug="part-05/"
+  rawPath={`raw/v1/${rel}`}
+  toc={spec.toc}
+  diffBundle={diffBundle}
+  prev={{ label: 'Part 4 (v1): Zenon 49% Consensus Boundary & Anchoring', href: `${base}v1/part-04/` }}
+  next={{ label: 'Consistency & Bounds Checker (v1)', href: `${base}v1/oracle/` }}
+>
+  <div class="spec-body" set:html={spec.html} />
+</SpecShell>

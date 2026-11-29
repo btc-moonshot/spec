@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Deterministic Consistency & Bounds Checker for the zBTC Protocol Specification
-v1 (v3.1.0-rfc — Zero-Federation Phased Architecture, R8 Hardened:
+v2 (v3.1.0-rfc — Zero-Federation Phased Architecture, R8 Hardened:
     Stage 0 Verify Bitcoin SPV Oracle + Erlang-Hardened PTLC/LN
  -> Stage 1A Right-Sized BitVMX (n=8, M=3..5, N=7, Core >= 29.0) + Sovereign ZK Rollup
   | Stage 1B clArk Alternative Gate
@@ -1003,7 +1003,7 @@ def run_stage1a_solvency_sim(seed: int = 20261128, steps: int = 2_000) -> dict[s
 # ==============================================================================
 def main() -> None:
     print("================================================================================")
-    print("zBTC v1 (v3.1.0-rfc — R8 HARDENED) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER")
+    print("zBTC v2 (v3.1.0-rfc — R8 HARDENED) ZERO-FEDERATION CONSISTENCY & BOUNDS CHECKER")
     print("Note: Pure Python 3 stdlib. Checks internal consistency against SOURCED_,")
     print("      POLICY_, and PRE_MAINNET_TARGET_ inputs. Not an empirical Signet benchmark.")
     print("================================================================================")
@@ -1351,7 +1351,7 @@ def main() -> None:
     assert counts["reorg_blocks_reverted"] >= counts["reorg"] > 0 and counts["reorg_events_reverted"] > 0
     print("  Bob, Mike, k=20 grief burst, TransferCredit, Ticket cap race & 2,000 adversarial steps PASSED V=C+L+E+R+A+B:")
     print("  " + ", ".join(f"{k}={v}" for k, v in counts.items()))
-    print("\nALL v1 (v3.1.0-rfc R8-HARDENED ZERO-FEDERATION) CONSISTENCY, ERLANG, HALL, EV & SOLVENCY CHECKS PASSED.")
+    print("\nALL v2 (v3.1.0-rfc R8-HARDENED ZERO-FEDERATION) CONSISTENCY, ERLANG, HALL, EV & SOLVENCY CHECKS PASSED.")
 
 
 if __name__ == "__main__":

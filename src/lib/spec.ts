@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Marked } from 'marked';
 import { computeLineDiff, renderDiffHtml, type FileDiffResult } from './diff';
 
-export type SpecVersionId = 'v1' | 'v0';
+export type SpecVersionId = 'v2' | 'v1' | 'v0';
 
 export interface VersionMeta {
   id: SpecVersionId;
@@ -17,15 +17,25 @@ export interface VersionMeta {
 }
 
 export const VERSIONS: Record<SpecVersionId, VersionMeta> = {
-  v1: {
-    id: 'v1',
-    shortLabel: 'v1',
+  v2: {
+    id: 'v2',
+    shortLabel: 'v2',
     semver: 'v3.1.0-rfc',
-    label: 'v1 · v3.1.0-rfc (current)',
+    label: 'v2 · v3.1.0-rfc (current)',
     status: 'current',
     routePrefix: '/spec/',
     filePrefix: '',
     rawPrefix: 'raw/',
+  },
+  v1: {
+    id: 'v1',
+    shortLabel: 'v1',
+    semver: 'v3.0.0-rfc',
+    label: 'v1 · v3.0.0-rfc (archived)',
+    status: 'archived',
+    routePrefix: '/spec/v1/',
+    filePrefix: 'versions/v1/',
+    rawPrefix: 'raw/v1/',
   },
   v0: {
     id: 'v0',
@@ -39,7 +49,7 @@ export const VERSIONS: Record<SpecVersionId, VersionMeta> = {
   },
 };
 
-export const VERSION_LIST: VersionMeta[] = [VERSIONS.v1, VERSIONS.v0];
+export const VERSION_LIST: VersionMeta[] = [VERSIONS.v2, VERSIONS.v1, VERSIONS.v0];
 
 export interface TocItem {
   id: string;
@@ -100,6 +110,12 @@ function rewriteHref(href: string, version: SpecVersionId): { href: string; exte
   if (routes[clean]) {
     return { href: `${routes[clean]}${hash}`, external: false };
   }
+  if (clean === 'versions/v1/' || clean === 'versions/v1/SPEC.md') {
+    return { href: `${VERSIONS.v1.routePrefix}`, external: false };
+  }
+  if (clean === 'versions/v1/SHA256SUMS.txt') {
+    return { href: `${BASE}raw/v1/SHA256SUMS.txt`, external: false };
+  }
   if (clean === 'versions/v0/' || clean === 'versions/v0/SPEC.md') {
     return { href: `${VERSIONS.v0.routePrefix}`, external: false };
   }
@@ -113,12 +129,12 @@ function rewriteHref(href: string, version: SpecVersionId): { href: string; exte
   return { href, external: false };
 }
 
-export function readVersionedFile(relPath: string, version: SpecVersionId = 'v1'): string {
+export function readVersionedFile(relPath: string, version: SpecVersionId = 'v2'): string {
   const fullPath = path.join(process.cwd(), VERSIONS[version].filePrefix, relPath);
   return fs.readFileSync(fullPath, 'utf-8');
 }
 
-export function renderSpecFile(relPath: string, version: SpecVersionId = 'v1'): RenderedSpec {
+export function renderSpecFile(relPath: string, version: SpecVersionId = 'v2'): RenderedSpec {
   const rawText = readVersionedFile(relPath, version);
   let md = rawText;
 
@@ -184,16 +200,30 @@ export function renderSpecFile(relPath: string, version: SpecVersionId = 'v1'): 
 }
 
 export interface VersionDiffBundle {
+  fromVersion: SpecVersionId;
+  toVersion: SpecVersionId;
   diff: FileDiffResult;
   html: string;
 }
 
+export function buildVersionDiff(
+  relPath: string,
+  fromVersion: SpecVersionId = 'v1',
+  toVersion: SpecVersionId = 'v2'
+): VersionDiffBundle {
+  const fromText = readVersionedFile(relPath, fromVersion);
+  const toText = readVersionedFile(relPath, toVersion);
+  const diff = computeLineDiff(fromText, toText, 2);
+  const html = renderDiffHtml(diff, `${fromVersion}/${relPath}`, `${toVersion}/${relPath}`);
+  return { fromVersion, toVersion, diff, html };
+}
+
+export function buildV2ToV1Diff(relPath: string): VersionDiffBundle {
+  return buildVersionDiff(relPath, 'v1', 'v2');
+}
+
 export function buildV1ToV0Diff(relPath: string): VersionDiffBundle {
-  const v0Text = readVersionedFile(relPath, 'v0');
-  const v1Text = readVersionedFile(relPath, 'v1');
-  const diff = computeLineDiff(v0Text, v1Text, 2);
-  const html = renderDiffHtml(diff, `v0/${relPath}`, `v1/${relPath}`);
-  return { diff, html };
+  return buildVersionDiff(relPath, 'v0', 'v1');
 }
 
 export const TRACKED_SPEC_FILES = [
@@ -202,7 +232,7 @@ export const TRACKED_SPEC_FILES = [
   { key: 'part-02', label: '02 SPV Oracle & L1 Rollup Ordering (Part 2)', relPath: 'spec/02-btc-authorization-domain-and-spv.md', slug: 'part-02/' },
   { key: 'part-03', label: '03 Rollup STF & Feeless Rails (Part 3)', relPath: 'spec/03-settlement-minted-zbtc-and-feeless-rails.md', slug: 'part-03/' },
   { key: 'part-04', label: '04 Zenon 49% Boundary & Anchoring (Part 4)', relPath: 'spec/04-bitcoin-anchoring-and-light-client.md', slug: 'part-04/' },
-  { key: 'part-05', label: '05 go-zenon & Zero-Fork Plan (Part 5)', relPath: 'spec/05-go-zenon-upgrade-plan.md', slug: 'part-05/' },
+  { key: 'part-05', label: '05 go-zenon & Pre-Mainnet Gates (Part 5)', relPath: 'spec/05-go-zenon-upgrade-plan.md', slug: 'part-05/' },
   { key: 'oracle', label: 'Consistency & Bounds Checker (verify_spec_bounds.py)', relPath: 'scripts/verify_spec_bounds.py', slug: 'oracle/' },
 ] as const;
 

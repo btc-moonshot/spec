@@ -1,0 +1,26 @@
+---
+import SpecShell from '../../components/SpecShell.astro';
+import { buildV1ToV0Diff, renderSpecFile } from '../../lib/spec';
+
+const rel = 'spec/02-btc-authorization-domain-and-spv.md';
+const spec = renderSpecFile(rel, 'v1');
+const diffBundle = buildV1ToV0Diff(rel);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<SpecShell
+  activeKey="part-02"
+  version="v1"
+  title={spec.title}
+  pageTitle={`${spec.title} — Archived v1 (v3.0.0-rfc)`}
+  description="Archived v1 (v3.0.0-rfc) Part 2 snapshot frozen byte-for-byte from commit 6ab3999. Superseded by v2 (v3.1.0-rfc)."
+  pathSlug="v1/part-02/"
+  canonicalSlug="part-02/"
+  rawPath={`raw/v1/${rel}`}
+  toc={spec.toc}
+  diffBundle={diffBundle}
+  prev={{ label: 'Part 1 (v1): Zero-Federation Bitcoin Custody Enforcement', href: `${base}v1/part-01/` }}
+  next={{ label: 'Part 3 (v1): Rollup STF & Feeless Zenon Sequencer', href: `${base}v1/part-03/` }}
+>
+  <div class="spec-body" set:html={spec.html} />
+</SpecShell>

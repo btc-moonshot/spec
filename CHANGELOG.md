@@ -1,18 +1,19 @@
-# Changelog — `v0` (`v2.5.0-rfc`) → `v1` (`v3.0.0-rfc` → `v3.1.0-rfc`)
+# Changelog — `v1` (`v3.0.0-rfc`) → `v2` (`v3.1.0-rfc`) & Historical `v0` → `v1`
 
 **Date:** 2026-11-28  
-**Current Version (`v1`):** [`v3.1.0-rfc`](./SPEC.md) (Zero-Federation Phased Architecture, hardened by Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md))  
-**Archived Baseline (`v0`):** [`v2.5.0-rfc`](./versions/v0/SPEC.md) (frozen byte-for-byte from commit `7b47b8c`, SHA-256 verified in [`versions/v0/SHA256SUMS.txt`](./versions/v0/SHA256SUMS.txt))
+**Current Version (`v2`):** [`v3.1.0-rfc`](./SPEC.md) (Zero-Federation Phased Architecture, hardened by Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md); redlines directly against archived `v1`)  
+**Archived Previous Version (`v1`):** [`v3.0.0-rfc`](./versions/v1/SPEC.md) (frozen byte-for-byte from commit `6ab3999`, SHA-256 verified in [`versions/v1/SHA256SUMS.txt`](./versions/v1/SHA256SUMS.txt))  
+**Archived Initial Baseline (`v0`):** [`v2.5.0-rfc`](./versions/v0/SPEC.md) (frozen byte-for-byte from commit `7b47b8c`, SHA-256 verified in [`versions/v0/SHA256SUMS.txt`](./versions/v0/SHA256SUMS.txt))
 
 ---
 
-## `v3.0.0-rfc` → `v3.1.0-rfc`: Consolidated Hostile Review (`R8`) Remediation (Amendments A1–A11)
+## `v1` (`v3.0.0-rfc`) → `v2` (`v3.1.0-rfc`): Consolidated Hostile Review (`R8`) Remediation (Amendments A1–A11)
 
-**Trigger:** Independent multi-agent Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) of `v1 (v3.0.0-rfc)` (6 Critical, 10 High, 9 Medium, 2 Low; Stage 0 & Stage 1B `CONDITIONAL PASS`, Stage 1A `FAIL` as written). Every confirmed `R8` defect is remediated below with **zero federated multisigs** and **zero Bitcoin soft forks**; four line-level `R8` claims verified directly against the local repository are also recorded transparently under **Verified Pushbacks**.
+**Trigger:** Independent multi-agent Consolidated Hostile Review [`R8`](./reviews/HOSTILE_REVIEW_R8_CONSOLIDATED.md) of archived `v1 (v3.0.0-rfc)` (6 Critical, 10 High, 9 Medium, 2 Low; Stage 0 & Stage 1B `CONDITIONAL PASS`, Stage 1A `FAIL` as written). Every confirmed `R8` defect is remediated in **`v2` (`v3.1.0-rfc`)** below with **zero federated multisigs** and **zero Bitcoin soft forks**; line-level local-repo pushbacks are recorded transparently under **Verified Pushbacks**.
 
 ### `R8` Critical Findings (`R8-C01` – `R8-C06`)
 
-| ID | Finding Summary (`v3.0.0-rfc`) | Disposition in `v1` (`v3.1.0-rfc`) | Amendment / Ref |
+| ID | Finding Summary (`v1` / `v3.0.0-rfc`) | Disposition in `v2` (`v3.1.0-rfc`) | Amendment / Ref |
 |---|---|---|---|
 | **R8-C01** | Circular `SHA256(outpoint_d)` inside `U_d`'s Lamport `TakeTx` Tapscript created an impossible SHA-256d fixed-point cycle | **Closed (A1).** Replaced `SHA256(outpoint_d)` with acyclic pre-funding `vault_id = SHA256("zbtc:vault-id:v1" \|\| funding_txid \|\| funding_vout \|\| vault_vout \|\| amount_sats \|\| opBitmask)` bound to confirmed `U_dep_wallet`. `TakeTx` verified `~3,142–3,166 vB <= 3,200 vB` TRUC v3 parent, peak stack `258 < 1,000`, zero unconfirmed TRUC child chaining. | [Part 1 §2.2, §3.3](./spec/01-bitcoin-taproot-vault-enforcement.md), [Checker](./scripts/verify_spec_bounds.py) |
 | **R8-C02** | Conservation law `V = C + L + E + R + B` omitted `AssignedObligations (A)`, breaking `vk_STF` during the `T_take` gap after FIFO assignment | **Closed (A2).** Added explicit `AssignedObligations (A)` SMT namespace and amended conservation to `V_unassigned + V_assigned = C + L + E + R + A + B` with exact atomic transition table across `fifo_assign`, `take_confirmed`, `0x07`, `disprove_dual_slash`, `lamport_equivocation_slash` (including cross-operator recovery), `retire`, and `reorg`. Separated `fifo_assign` and `take_confirmed` across `T_take` in `verify_spec_bounds.py`. | [Part 3 §2.1](./spec/03-settlement-minted-zbtc-and-feeless-rails.md), [Checker](./scripts/verify_spec_bounds.py) |
@@ -23,7 +24,7 @@
 
 ### `R8` High Findings (`R8-H01` – `R8-H08`, `R8-N01`, `R8-N05`)
 
-| ID | Finding Summary (`v3.0.0-rfc`) | Disposition in `v1` (`v3.1.0-rfc`) | Amendment / Ref |
+| ID | Finding Summary (`v1` / `v3.0.0-rfc`) | Disposition in `v2` (`v3.1.0-rfc`) | Amendment / Ref |
 |---|---|---|---|
 | **R8-H01** & **R8-N05** | Concurrent (`k >= 6..20`) or post-suspension `ExitSlotUTXO` griefing overflowed `0.05 BTC` buffer into `0.55 BTC` verifier bounties, turning verifier EV negative pre-theft | **Closed (A7).** Hard-partitioned `B_grief` (`0.05 BTC`) from `B_custody` (`0.55 BTC`) with pro-rata burst capping (`0` sats ever debited from `B_custody`), excluded suspended operators from all new `ExitSlotUTXO` Taproot trees (`2M_active + 1` leaves), AND moved all verifier bounties to **Bitcoin L1 `Stake_r`** (`0%` coupling to `B_zbtc`!). Verified under a `k = 20` single-block grief burst in `verify_spec_bounds.py`. | [Part 1 §4–5](./spec/01-bitcoin-taproot-vault-enforcement.md), [Part 3 §2.4](./spec/03-settlement-minted-zbtc-and-feeless-rails.md) |
 | **R8-H02** | Non-winning honest challengers paid in crisis-discounted `zBTC` failed EV once `10 × 153 vB` P2A CPFP (`16.53 kvB`) + `0.00285 BTC` lockup + `6.7%–30%` discount were counted; `M`-dispute liquidity unbudgeted | **Closed (A7).** Restructured `DisproveTx_{r,i}`/`TimeoutSlashTx_{r,i}` on `Stake_r (2.00 BTC)` so EVERY active challenger claims **`0.15 BTC` in native Bitcoin L1 BTC** via `ChalPayoutEscrow_{r,j}` + `ChalProofConnector_{r,j}` (`0.95 BTC` minimum immediate burn, zero `2^7` explosion!). Net honest verifier EV (incl. `16.53 kvB` CPFP + `0.00285 BTC` lockup, `0%` `zBTC` discount) = **`+0.0645 BTC` @ `500 sat/vB`** and **`+0.0232 BTC` @ `750 sat/vB`** (`890 sat/vB` break-even); attacker P&L = `-2.00` to `-1.10 BTC` L1 alone (`-2.55` to `-1.65 BTC` incl. `B_custody`). Multi-dispute verifier liquidity (`1.45/2.41 BTC` per honest verifier) explicitly budgeted. | [Part 1 §3.1, §4, §6.1](./spec/01-bitcoin-taproot-vault-enforcement.md), [Checker](./scripts/verify_spec_bounds.py) |
@@ -37,7 +38,7 @@
 
 ### `R8` Medium & Low Findings (`R8-M01` – `R8-M09`, `R8-L01` – `R8-L02`)
 
-| ID | Finding Summary (`v3.0.0-rfc`) | Disposition in `v1` (`v3.1.0-rfc`) | Spec Reference |
+| ID | Finding Summary (`v1` / `v3.0.0-rfc`) | Disposition in `v2` (`v3.1.0-rfc`) | Spec Reference |
 |---|---|---|---|
 | **R8-M01** | Unbounded zero-cost `0x02` L1 DA spam via refundable QSR spraying 1-sat transfers to fresh addresses (`~3.80 BTC/d`) | **Closed (A11).** Reframed Zenon transfers honestly as *L1-subsidized soft preconfirmations*; added refundable **`500`-sat `zBTC` new-account SMT leaf deposit** + **`<= 1,000` new leaves per 6-block epoch** cap. | [Part 3 §2.2](./spec/03-settlement-minted-zbtc-and-feeless-rails.md) |
 | **R8-M02** | Competing permissionless `0x02` batchers burn L1 fees on stale-root collisions | **Closed (A11).** Added deterministic **slotted batcher priority** (`primary = H(header[h-1].hash) mod K_batchers` for first 2 blocks after `+6`, open permissionless fallback thereafter). | [Part 2 §3.3](./spec/02-btc-authorization-domain-and-spv.md), [Part 3 §2.3](./spec/03-settlement-minted-zbtc-and-feeless-rails.md) |
@@ -49,7 +50,7 @@
 | **R8-M08** | Throughput reconciliation (`7.37` vs `8.8`), unstated Bitcoin `0x02` DA ceiling, and `go-zenon` mainnet gap (`#299`, `#312`, `PR #138`) | **Closed (A11) + Pushback Noted.** *(Note: `4.4/8.8` 2-blk & `6.5/12.9` 1-blk were exact at observed `11.4s`/Momentum vs `7.37` at idealized `10s`.)* Published **two-column throughput table** pairing Zenon transport against Bitcoin L1's physical `0x02` DA ceiling (`166.7` blended `10 vB` leaves/s @ 100%; `416.7` existing `16 B` / `138.9` new `48 B`); added `#299`, `#312`, and mainnet `PTLC PR #138` activation to **Gate G6**. | [Part 3 §2.2](./spec/03-settlement-minted-zbtc-and-feeless-rails.md), [Part 5 §2.1, §5](./spec/05-go-zenon-upgrade-plan.md) |
 | **R8-M09** | Missing operational hard-BTC reserves & Bitcoin Core `>= 29.0` floor for `0`-sat P2A | **Closed (A9).** Published complete hard-BTC breakdown (**`12.80/18.80 BTC`** locked → **`14.75/21.25 BTC`** single-dispute operational baseline → `~17–26+ BTC` multi-dispute headroom), explicitly clarified `Cap_TVL_total = Cap_user + M × B_zbtc`, and pinned **Bitcoin Core `>= 29.0` (`v31.0` preferred)**. | [Part 1 §3.2, §6.1](./spec/01-bitcoin-taproot-vault-enforcement.md), [Part 5 §1](./spec/05-go-zenon-upgrade-plan.md) |
 | **R8-L01** | `"100% Bitcoin PoW finality"` contradicted probabilistic PoW | **Closed (A6).** Replaced with `"probabilistic PoW finality at depth K >= 18 under <50% honest hashrate"` across all files. | [SPEC §3.2, §4, §9](./SPEC.md), [Part 4 §2](./spec/04-bitcoin-anchoring-and-light-client.md) |
-| **R8-L02** | Active `v1` lacked generated `SHA256SUMS.txt` manifest | **Closed (A6).** `scripts/sync_public_artifacts.mjs` now generates deterministic `public/raw/SHA256SUMS.txt` covering all `v1` normative files, `CHANGELOG.md`, and `scripts/verify_spec_bounds.py` on every build. | [SPEC](./SPEC.md), [`sync_public_artifacts.mjs`](./scripts/sync_public_artifacts.mjs) |
+| **R8-L02** | Active `v1` lacked generated `SHA256SUMS.txt` manifest | **Closed (A6).** `scripts/sync_public_artifacts.mjs` now generates deterministic `public/raw/SHA256SUMS.txt` covering all `v2` normative files, `CHANGELOG.md`, and `scripts/verify_spec_bounds.py` on every build (and verifies frozen `versions/v1/SHA256SUMS.txt` and `versions/v0/SHA256SUMS.txt`). | [SPEC](./SPEC.md), [`sync_public_artifacts.mjs`](./scripts/sync_public_artifacts.mjs) |
 
 ### Summary of Verified Pushbacks on `R8` (Gate G7 Local Repo Check)
 Direct line-level inspection of the local repository resolved every `CONFIRMED WITH QUALIFICATIONS` item from `R8`:
@@ -89,7 +90,7 @@ Direct line-level inspection of the local repository resolved every `CONFIRMED W
 
 ### `R7` Medium, Low & Convergence Findings (`M-1..M-15`, `L-1..L-4`, `N-1..N-6`, `B1..B5`)
 
-| ID | Finding Summary (`v0`) | Disposition in `v1` (`v3.1.0-rfc`) |
+| ID | Finding Summary (`v0`) | Disposition in `v2` (`v3.1.0-rfc`) |
 |---|---|---|
 | **M-1, M-2, M-8, B4** | Dual-clock fronting slots, cheap slot-lapse collusion, timeout-only double-pay races | **Closed.** Atomic active-operator `(2M_active+1)`-leaf `ExitSlotUTXO` uses strictly Bitcoin CSV clocks, cyclic `(H(exitId)+r) mod M_active` priority, L1 UTXO exclusion, and hard-partitioned `B_grief` slashing (`spec/01 §5`). |
 | **M-3, B1, L-3** | U0 pinned to superseded `rc1`; `#239` FIFO panic stall; stale-ack fix `#227` | **Closed (Gate G6).** Gated on tagged mainnet `go-zenon` release containing `0aa299e`, `PTLC PR #138`, `DynamicPlasmaSpork`, and closure of `#239`, `#299`, `#312` (`spec/05 §2, §5`). |
